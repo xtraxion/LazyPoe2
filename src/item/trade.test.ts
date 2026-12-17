@@ -39,7 +39,9 @@ describe("tradeRows", () => {
     const g = (label: string) => gRows.find((r) => r.label.startsWith(label))?.target;
     expect(g("+30 to Evasion Rating")).toEqual({ kind: "stat", id: "rune.stat_53045048" });
     expect(g("+50 to Accuracy Rating")).toEqual({ kind: "stat", id: "rune.stat_803737631" });
-    const bowRunes = rareCrossbow.replace("Item Level: 77\n--------", "Item Level: 77\n--------\n+50 to Accuracy Rating (rune)\n--------");
+    const bowRunes = rareCrossbow
+      .replace(/\r\n/g, "\n")
+      .replace("Item Level: 77\n--------", "Item Level: 77\n--------\n+50 to Accuracy Rating (rune)\n--------");
     const bRows = tradeRows(parseItem(bowRunes)!, data).rows;
     expect(bRows.find((r) => r.label.startsWith("+50 to Accuracy Rating"))?.target).toEqual({ kind: "stat", id: "rune.stat_691932474" });
   });

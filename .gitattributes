@@ -1,0 +1,6 @@
+# The files stay byte-identical on every platform.
+#
+# Windows runners check text files out with CRLF, which breaks the tests that compare the
+# copied item texts line by line (they look for "\n" between two lines). LF everywhere: the
+# parser already strips the "\r" the game sends.
+* text=auto eol=lf
