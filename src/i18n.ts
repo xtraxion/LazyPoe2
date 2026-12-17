@@ -5,6 +5,7 @@
 import { ref } from "vue";
 import { modData } from "./mod-data";
 import { frenchModText } from "./item/french";
+import { germanModText } from "./item/german";
 
 export type Language = "en" | "fr";
 export type LanguageSetting = "auto" | Language;
@@ -945,6 +946,10 @@ export const gameName = (english: string) => (language.value === "fr" ? (modData
 
 /** Mod text in the current language. */
 export const modText = (english: string) => (language.value === "fr" ? frenchModText(english, modData.fr) : english);
-/** Mod text for an item: in French when the item was copied from a French game, else in the interface language. */
+/** Mod text for an item: in the game's language when it differs from the interface language. */
 export const itemModText = (english: string, itemLanguage?: string) =>
-  itemLanguage === "fr" ? frenchModText(english, modData.fr) : modText(english);
+  itemLanguage === "fr"
+    ? frenchModText(english, modData.fr)
+    : itemLanguage === "de"
+      ? germanModText(english, modData.de)
+      : modText(english);

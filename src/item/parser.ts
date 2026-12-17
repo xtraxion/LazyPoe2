@@ -19,7 +19,7 @@ export interface ParsedMod {
   lines: string[];
 }
 
-export type GameLanguage = "en" | "fr";
+export type GameLanguage = "en" | "fr" | "de";
 
 export interface Defences {
   armour?: number;
@@ -29,9 +29,9 @@ export interface Defences {
 
 /** Defence lines of the properties section, English or French. */
 const DEFENCE_LINES: [keyof Defences, RegExp][] = [
-  ["armour", /^(?:Armour|Armure) ?: (\d+)/],
-  ["evasion", /^(?:Evasion Rating|Score d['’][ée]vasion|[ÉE]vasion) ?: (\d+)/],
-  ["energyShield", /^(?:Energy Shield|Bouclier d['’][ée]nergie) ?: (\d+)/],
+  ["armour", /^(?:Armour|Armure|Rüstung) ?: (\d+)/],
+  ["evasion", /^(?:Evasion Rating|Score d['’][ée]vasion|[ÉE]vasion|Ausweichwert) ?: (\d+)/],
+  ["energyShield", /^(?:Energy Shield|Bouclier d['’][ée]nergie|Energieschild) ?: (\d+)/],
 ];
 
 export interface ParsedItem {
@@ -41,6 +41,8 @@ export interface ParsedItem {
   itemClassLabel?: string;
   /** Base name as shown in game, for French items. */
   baseLabel?: string;
+  /** A unique's own name in the game's language, when the trade needed its English name. */
+  nameLabel?: string;
   itemClass: string;
   rarity: string;
   /** Rare/unique name. Undefined for normal and magic items. */
@@ -116,6 +118,17 @@ const LABELS: Record<GameLanguage, Labels> = {
     unidentified: "Non identifié",
     rarities: { Normal: "Normal", Magique: "Magic", Rare: "Rare", Unique: "Unique" },
   },
+  de: {
+    itemClass: /^Gegenstandsklasse: (.+)$/,
+    rarity: /^Seltenheit: (.+)$/,
+    itemLevel: /^Gegenstandsstufe: (\d+)/,
+    quality: /^Qualität: \+(\d+)%/,
+    corrupted: "Verderbt",
+    sanctified: "Geheiligt",
+    mirrored: "Gespiegelt",
+    unidentified: "Nicht identifiziert",
+    rarities: { Normal: "Normal", Magisch: "Magic", Selten: "Rare", Einzigartig: "Unique", Währung: "Currency", Gemme: "Gem" },
+  },
 };
 
 /**
@@ -145,6 +158,25 @@ function frenchModHeader(line: string): RegExpExecArray | null {
   const tier = /(?:Palier|Rang) ?: ?(\d+)/.exec(body)?.[1];
   const match = [line, qualifiers.join(" ") || undefined, kind, name, tier, tags] as unknown as RegExpExecArray;
   return match;
+}
+
+// German advanced-copy header. Both Level and Stufe occur in community fixtures;
+// the live client may use either depending on game version.
+function germanModHeader(line: string): RegExpExecArray | null {
+  const outer = /^\{\s*(.*?)\s*\}$/.exec(line);
+  if (!outer) return null;
+  const [body, tags] = outer[1].split(/\s+[—–]\s+/);
+  const kind = /Präfix/i.test(body) ? "Prefix" : /Suffix/i.test(body) ? "Suffix"
+    : /Implizit/i.test(body) ? "Implicit" : /Einzigartig/i.test(body) ? "Unique" : undefined;
+  if (!kind) return null;
+  const qualifier = [
+    /Brüchig/i.test(body) ? "Fractured" : "",
+    /Entweiht/i.test(body) ? "Desecrated" : "",
+    /Angefertigt/i.test(body) ? "Crafted" : "",
+  ].filter(Boolean).join(" ") || undefined;
+  const name = /["„«]\s*([^"“»]+?)\s*["“»]/.exec(body)?.[1];
+  const tier = /(?:Level|Stufe|Rang)\s*:\s*(\d+)/i.exec(body)?.[1];
+  return [line, qualifier, kind, name, tier, tags] as unknown as RegExpExecArray;
 }
 
 export function parseItem(text: string): ParsedItem | null {
@@ -211,10 +243,10 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     // "Requires: Level 61, 42 Dex" (French: "Nécessite : Niveau 61"), or a "Requirements:"
     // section with a "Level: 61" line.
     const required =
-      /^(?:Requires|Requirements|N[ée]cessite|Requiert|Pr[ée]requis)\s*:?\s*(?:Level|Niveau)\s*:?\s*(\d+)/i.exec(line) ??
-      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite)/i.test(section[0]) ? /^(?:Level|Niveau)\s*:\s*(\d+)/i.exec(line) : null);
+      /^(?:Requires|Requirements|N[ée]cessite|Requiert|Pr[ée]requis|Erfordert|Anforderungen)\s*:?\s*(?:Level|Niveau|Stufe)\s*:?\s*(\d+)/i.exec(line) ??
+      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite|Anforderungen)/i.test(section[0]) ? /^(?:Level|Niveau|Stufe)\s*:\s*(\d+)/i.exec(line) : null);
     if (required) item.requiredLevel = Number(required[1]);
-    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
+    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile|Stapelgröße)\s*:\s*([\d\s., ]+)\//.exec(line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
@@ -223,12 +255,13 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     if (line === labels.mirrored) item.mirrored = true;
     if (line === labels.unidentified || line.startsWith(`${labels.unidentified} (`)) {
       item.unidentified = true;
-      const tier = /\((?:Tier|Palier|Rang) ?:? ?(\d+)\)$/.exec(line);
+      const tier = /\((?:Tier|Palier|Rang|Level|Stufe) ?:? ?(\d+)\)$/.exec(line);
       if (tier) item.unidentifiedTier = Number(tier[1]);
     }
   }
 
-  const headerOf = (l: string) => (item.language === "fr" ? frenchModHeader(l) : MOD_HEADER.exec(l));
+  const headerOf = (l: string) =>
+    item.language === "fr" ? frenchModHeader(l) : item.language === "de" ? germanModHeader(l) : MOD_HEADER.exec(l);
   if (section.some((l) => headerOf(l))) {
     item.isAdvancedCopy = true;
     parseAdvancedMods(section, item, headerOf);
@@ -236,7 +269,7 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   }
 
   // Sections without modifier headers: granted skills, runes, enchants, or plain (simple copy) mods.
-  const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence)\s*:/.test(l));
+  const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence|Gewährt Fertigkeit)\s*:/.test(l));
   if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));

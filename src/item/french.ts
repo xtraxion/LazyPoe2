@@ -3,7 +3,10 @@
 // Texts come from Exiled Exchange 2's data (MIT), built from the game and the official trade API.
 
 import type { ParsedItem } from "./parser";
-import type { ModData, ModDef } from "./possible-mods";
+import { classLabel, familyOf, statKey, values } from "./locale";
+import type { ModData } from "./possible-mods";
+
+export { classLabel, statKey };
 
 export interface FrenchData {
   /** French base name -> English base name. */
@@ -16,39 +19,6 @@ export interface FrenchData {
   toFrench: Record<string, string>;
 }
 
-/** Stat text with every number or range as "#", for matching across languages (same as the data script). */
-export function statKey(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[+-]?\(?\d+(?:[.,]\d+)?(?:\s*[-–—]\s*[+-]?\d+(?:[.,]\d+)?)?\)?(?:\([^)]*\))?/g, "#")
-    .replace(/[+-]#/g, "#")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** English item class as shown in game, from the mod data's class (French items only). */
-const CLASS_LABELS: Record<string, string> = {
-  Jewel: "Jewels",
-  Map: "Waystones",
-  LifeFlask: "Life Flasks",
-  ManaFlask: "Mana Flasks",
-  UtilityFlask: "Charms",
-  TowerAugmentation: "Tablet",
-  AssassinCoin: "Coins",
-  Staff: "Staves",
-  Warstaff: "Quarterstaves",
-  TrapTool: "Traps",
-  TowerShield: "Shields",
-  CrestShield: "Shields",
-  Targe: "Shields",
-  Buckler: "Bucklers",
-  Focus: "Foci",
-  "Body Armour": "Body Armours",
-  Gloves: "Gloves",
-  Boots: "Boots",
-};
-export const classLabel = (repoeClass: string) => CLASS_LABELS[repoeClass] ?? `${repoeClass}s`;
-
 /** English base of a French name line (magic items wrap it with affix names). */
 function englishBase(label: string, fr: FrenchData): string | undefined {
   if (fr.bases[label]) return fr.bases[label];
@@ -57,14 +27,6 @@ function englishBase(label: string, fr: FrenchData): string | undefined {
     if (label.includes(name) && (!best || name.length > best.length)) best = name;
   }
   return best && fr.bases[best];
-}
-
-/** Mods of a base, by kind and stat keys of their lines. */
-function familyOf(pool: ModDef[], kind: string, keys: string[]): ModDef[] {
-  const wanted = keys.join("\n");
-  return pool
-    .filter((d) => d.kind === kind && d.text.split("\n").map(statKey).join("\n") === wanted)
-    .sort((a, b) => b.level - a.level);
 }
 
 /**
@@ -89,10 +51,6 @@ export function resolveFrench(item: ParsedItem, data: ModData): ParsedItem {
   }
   return item;
 }
-
-/** Values of an English mod text ("+(80-89)", "48", "(1-4)"…), in order. */
-const values = (text: string) =>
-  text.match(/[+-]?\(?\d+(?:[.,]\d+)?(?:\s*[-–—]\s*[+-]?\d+(?:[.,]\d+)?)?\)?(?:\([^)]*\))?/g) ?? [];
 
 /** French version of an English mod text (each line), or the English text when unknown. */
 export function frenchModText(text: string, fr: FrenchData | undefined): string {

@@ -12,7 +12,9 @@ const props = defineProps<{ item: ParsedItem; check: MapCheck }>();
 const emit = defineEmits<{ change: [check: MapCheck]; layout: [] }>();
 
 const profile = computed(() => activeProfile(props.check));
-const lines = computed(() => mapLines(props.item, profile.value, modData.fr?.toEnglish));
+const lines = computed(() =>
+  mapLines(props.item, profile.value, props.item.language === "de" ? modData.de?.toEnglish : modData.fr?.toEnglish),
+);
 const bricks = computed(() => lines.value.filter((l) => l.mark === "brick").length);
 const dangers = computed(() => lines.value.filter((l) => l.mark === "danger").length);
 const wanted = computed(() => lines.value.filter((l) => l.mark === "wanted").length);

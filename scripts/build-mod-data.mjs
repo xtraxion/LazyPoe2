@@ -6,6 +6,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadGerman } from "./ee2-language.mjs";
 
 const REPOE_URL = "https://repoe-fork.github.io/poe2";
 const OUTPUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "data", "mod-data.json");
@@ -348,6 +349,18 @@ async function loadFrench() {
 }
 const fr = await loadFrench();
 
+// ---- German: base names, unique and currency names and stat texts, from the same source
+// (Exiled Exchange 2's data). The German game client is supported like the French one.
+const de = await loadGerman({
+  bases,
+  omens,
+  icons,
+  essences,
+  mods: usedMods,
+  desecrated: usedDesecrated,
+  corruptions: usedCorruptions,
+});
+
 // --- Trade site stat ids -------------------------------------------------------------------
 // For "Search on the trade site": stat key (see statKey) -> the official trade API's stat ids.
 // A "(Local)" stat (a weapon's or armour's own damage/defence) has its own id. Ids are stored
@@ -526,6 +539,7 @@ const data = {
   omens,
   icons,
   fr,
+  de,
   weights,
   trade,
   exchange,

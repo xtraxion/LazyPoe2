@@ -1,4 +1,5 @@
 import type { FrenchData } from "./french";
+import type { GermanData } from "./german";
 // Works out which modifiers can still roll in an item's free affix slots,
 // using the crafting rules: base tags, item level and mod groups.
 
@@ -80,6 +81,7 @@ export interface ModData {
   icons: Record<string, string>;
   /** French texts (French game client and interface). */
   fr?: FrenchData;
+  de?: GermanData;
   /** Real spawn weights, from poe2db (RePoE only has 0/1). */
   weights?: ModWeights;
   /** Stat key -> official trade API stat ids, for "Search on the trade site" (see trade.ts). */

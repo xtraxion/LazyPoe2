@@ -680,7 +680,7 @@ onUnmounted(() => headObserver.disconnect());
   <section class="item">
     <!-- Name and base: kept at the top while the overlay scrolls. -->
     <header ref="head" class="item-head">
-      <h2 v-if="item.name">{{ item.name }}</h2>
+      <h2 v-if="item.name">{{ item.nameLabel ?? item.name }}</h2>
       <h2 class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">
         {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
       </h2>
@@ -688,7 +688,7 @@ onUnmounted(() => headObserver.disconnect());
     <p class="meta">
       <span v-if="item.rarity === 'Magic' && baseName !== item.baseType">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
       <span v-else-if="item.baseLabel && item.rarity === 'Magic'">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
-      {{ item.language === "fr" || language === "fr" ? (item.itemClassLabel ?? item.itemClass) : item.itemClass
+      {{ item.language === "fr" || item.language === "de" || language === "fr" ? (item.itemClassLabel ?? item.itemClass) : item.itemClass
       }}<span v-if="defenceType"> ({{ defenceType }})</span> · {{ t(item.rarity) }}
       <span v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</span>
       <span v-if="item.corrupted" class="warn"> · {{ t("Corrupted") }}</span>

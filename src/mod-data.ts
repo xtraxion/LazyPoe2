@@ -7,6 +7,7 @@ import bundled from "./data/mod-data.json";
 import { clearModCaches, type ModData } from "./item/possible-mods";
 import { parseItem, type ParsedItem } from "./item/parser";
 import { resolveFrench } from "./item/french";
+import { resolveGerman } from "./item/german";
 import { logMessage } from "./updates";
 
 const REMOTE_URL = "https://raw.githubusercontent.com/andyanthoine/LazyPoe2/main/src/data/mod-data.json";
@@ -45,6 +46,8 @@ const isNewer = (d: Stamped) => d.generatedAt > modData.generatedAt;
 function use(d: Stamped) {
   // Data built before the trade stat ids were added keeps the ones of this version.
   Object.assign(modData, d.trade ? d : { ...d, trade: modData.trade ?? BUNDLED.trade });
+  // The German texts are only in this version's data: a download without them keeps them.
+  modData.de ??= BUNDLED.de;
   clearModCaches();
   modDataVersion.version = d.version;
   modDataVersion.date = d.generatedAt.slice(0, 10);
@@ -84,8 +87,11 @@ export async function refreshModData(): Promise<void> {
   }
 }
 
-/** Parses copied item text (English or French game client) against the data in use. */
+/** Parses copied item text (English, French or German game client) against the data in use. */
 export function readItem(text: string): ParsedItem | null {
   const item = parseItem(text);
-  return item && resolveFrench(item, modData);
+  if (!item) return null;
+  resolveFrench(item, modData);
+  resolveGerman(item, modData);
+  return item;
 }

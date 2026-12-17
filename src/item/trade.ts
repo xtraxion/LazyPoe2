@@ -308,6 +308,9 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     (tags.includes("shield") && /\bblock chance\b/.test(english));
   const unique = item.rarity === "Unique";
   const unknown: string[] = [];
+  // A translated item's stat lines are in the game's language, the trade site's stat ids are
+  // English: the German texts are mapped like the French ones.
+  const toEnglish = item.language === "de" ? data.de?.toEnglish : data.fr?.toEnglish;
 
   // Every stat line; the same stat on several modifiers (a hybrid and a pure one) is one row.
   const lines: StatLine[] = [];
@@ -320,7 +323,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       const bare = line
         .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
         .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-      const english = data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
+      const english = toEnglish?.[statKey(bare)] ?? statKey(bare);
       const { id, sign } = statId(english, group === "implicit" ? "implicit" : "explicit", localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) unknown.push(line);
@@ -339,7 +342,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Granted skills (their level) and socketed runes: shown with the modifiers, searched if ticked.
   const extra = (group: "skill" | "rune", list: string[] | undefined, kind: "explicit" | "rune") =>
     (list ?? []).forEach((line, l) => {
-      const english = data.fr?.toEnglish[statKey(line)] ?? statKey(line);
+      const english = toEnglish?.[statKey(line)] ?? statKey(line);
       const { id, sign } = statId(english, kind, localStat(english), data);
       const { value } = lineValue(line);
       if (!id) return unknown.push(line);

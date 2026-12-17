@@ -1,0 +1,62 @@
+# Builds the Windows installer of the fork (German game client support).
+#
+# The upstream project builds its installer on the author's Windows machine
+# (scripts\release.ps1). This fork builds it here, so a Windows machine is not
+# needed to cut a release. The installer is signed for the in-app updater with
+# TAURI_SIGNING_PRIVATE_KEY (a repository secret, our own key pair).
+#
+# Manual: GitHub → Actions → "Build Windows installer" → Run workflow.
+# Tagged: push a tag vX.Y.Z and the release is created from it.
+
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to build and publish (e.g. v0.3.24)"
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - run: npm ci
+
+      - run: npm test
+
+      # The updater signature: the key pair is ours, the public key is in
+      # src-tauri/tauri.conf.json (plugins.updater.pubkey).
+      - name: Build and publish the release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: "LazyPoe2 DE ${{ github.event.inputs.tag || github.ref_name }}"
+          releaseBody: "German game client support. See CHANGELOG.md."
+          releaseDraft: true
+          prerelease: false
+          args: --target x86_64-pc-windows-msvc

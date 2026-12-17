@@ -62,7 +62,7 @@ pub fn copy_hovered_item(shortcut_keys: &[u16]) -> Result<String, String> {
 
     // The one read of this key press.
     let text = arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(|e| format!("The clipboard couldn't be read ({e})"))?;
-    if text.starts_with("Item Class:") || text.starts_with("Classe d") {
+    if text.starts_with("Item Class:") || text.starts_with("Classe d") || text.starts_with("Gegenstandsklasse:") {
         crate::log::line(format!("Mod check: copied in {} ms ({} lines).", started.elapsed().as_millis(), text.lines().count()));
         Ok(text)
     } else {
