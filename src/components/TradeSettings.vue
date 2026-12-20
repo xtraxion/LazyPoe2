@@ -32,9 +32,8 @@ function setAlways(kind: AlwaysTick, on: boolean) {
 
 async function update(change: Partial<Settings["trade"]>) {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, trade: { ...trade(), ...change } };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = { ...settings.value, trade: { ...trade(), ...change } };
+  await saveSettings({ trade: change });
 }
 
 /** From / to: kept in order (from T4 to T2 becomes T2 to T4). */
@@ -154,6 +153,16 @@ onUnmounted(() => unlisten?.());
     <label class="check">
       <input type="radio" name="trade-unique" :checked="trade().uniqueTicks === 'none'" @change="update({ uniqueTicks: 'none' })" />
       {{ t("None: searched by its name only") }}
+    </label>
+
+    <p class="name next">{{ t("Rarity searched at first (it can be changed in the price check)") }}</p>
+    <label class="check">
+      <input type="radio" name="trade-rarity" :checked="(trade().rarityFilter ?? 'none') === 'none'" @change="update({ rarityFilter: 'none' })" />
+      {{ t("No rarity filter: magic and rare items alike") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-rarity" :checked="trade().rarityFilter === 'item'" @change="update({ rarityFilter: 'item' })" />
+      {{ t("The item's own rarity (a magic item: magic items only)") }}
     </label>
 
     <p class="name next">{{ t("Modifiers ticked at first (price check, Alt + F)") }}</p>

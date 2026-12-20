@@ -73,7 +73,11 @@ async function tradeItemNames() {
  *  - toGerman: English stat key -> German text
  */
 export async function loadGerman({ bases, omens, icons, essences, mods, desecrated, corruptions }) {
-  const [items, stats] = await Promise.all([ndjson("de", "items.ndjson"), ndjson("de", "stats.ndjson")]);
+  const [items, stats, englishStats] = await Promise.all([
+    ndjson("de", "items.ndjson"),
+    ndjson("de", "stats.ndjson"),
+    ndjson("en", "stats.ndjson"),
+  ]);
   const wantedName = (n) =>
     n in bases || n in omens || n in icons || essences.some((e) => e.name === n) || /\bOrb\b|Essence|Omen/.test(n);
   const deBases = {};
@@ -122,5 +126,23 @@ export async function loadGerman({ bases, omens, icons, essences, mods, desecrat
     throw new Error(
       `German data looks incomplete (${Object.keys(deBases).length} names, ${Object.keys(toGerman).length} stats)`,
     );
+
+  // The allocations ("Weist zu: Gar" in German, "Allocates Void" in English): the texts of the
+  // two languages are joined by the passive's id (the matcher's "value"), the same in both.
+  const englishByValue = new Map();
+  for (const st of englishStats) {
+    if (!/^allocates/i.test(st.ref ?? "")) continue;
+    for (const m of st.matchers ?? []) if (m.string && m.value !== undefined) englishByValue.set(m.value, m.string);
+  }
+  for (const st of stats) {
+    const ref = st.ref ?? "";
+    if (!/^allocates/i.test(ref)) continue;
+    for (const m of st.matchers ?? []) {
+      if (!m.string) continue;
+      const english = m.value !== undefined ? englishByValue.get(m.value) : undefined;
+      toEnglish[statKey(m.string)] = english ? statKey(english) : statKey(ref);
+    }
+  }
+
   return { bases: deBases, names, toEnglish, toGerman };
 }

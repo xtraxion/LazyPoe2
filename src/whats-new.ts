@@ -18,6 +18,218 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.4.1",
+    kind: "features",
+    title: { en: "Upstream update, German client fixes", fr: "Mise à jour amont, correctifs pour le client allemand" },
+    sections: [
+      {
+        heading: { en: "New", fr: "Nouveau" },
+        items: [
+          {
+            en: "Upstream update: the latest LazyPoe2 features are here (comparison with your gear, customizable sections, allocated passives, screen read of the Well of Souls options, and the security work on the windows and the content).",
+            fr: "Mise à jour amont : les dernières fonctionnalités de LazyPoe2 sont là (comparaison avec votre équipement, rubriques personnalisables, passifs alloués, lecture d'écran des options du Puits des Âmes, et le travail sur la sécurité des fenêtres et du contenu).",
+          },
+          {
+            en: "Mod data updated to PoE2 1.0.0.5.3.",
+            fr: "Données de modificateurs mises à jour pour PoE2 1.0.0.5.3.",
+          },
+          {
+            en: "German client: the resistances of a German item are added up in the comparison table, like in English and French.",
+            fr: "Client allemand : les résistances d'un objet allemand sont additionnées dans le tableau de comparaison, comme en anglais et en français.",
+          },
+          {
+            en: "German client: the numbers of a German line are compared like the English ones (18% increased damage against 10% shows the difference, not an addition and a removal).",
+            fr: "Client allemand : les nombres d'une ligne allemande sont comparés comme ceux d'une ligne anglaise (18% de dégâts augmentés contre 10% montre la différence, et non un ajout et une suppression).",
+          },
+          {
+            en: "German client: the elemental damage of a German weapon is told apart (fire, cold, lightning), so its DPS per element is right.",
+            fr: "Client allemand : les dégâts élémentaires d'une arme allemande sont distingués (feu, froid, foudre), pour un DPS par élément juste.",
+          },
+          {
+            en: "German client: the passives an item allocates (Distorted Amulet) are read and can be searched in the price check.",
+            fr: "Client allemand : les passifs alloués par un objet (Distorted Amulet) sont lus et peuvent être cherchés dans la recherche de prix.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Fixes", fr: "Corrections" },
+        items: [
+          {
+            en: "The links of the app (repository, releases, mod data) point to the fork this build comes from.",
+            fr: "Les liens de l'application (dépôt, versions, données de modificateurs) pointent vers le fork dont vient cette version.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.4.0",
+    kind: "features",
+    title: { en: "German game client support", fr: "Prise en charge du client allemand" },
+    sections: [
+      {
+        heading: { en: "New", fr: "Nouveau" },
+        items: [
+          {
+            en: "German game client: an item copied in game is read with its German names, modifiers and values.",
+            fr: "Client allemand : un objet copié en jeu est lu avec ses noms, modificateurs et valeurs allemands.",
+          },
+          {
+            en: "German base names, currencies and modifiers are translated when the price check needs the English ones (the price check works with a German item).",
+            fr: "Les noms de base, devises et modificateurs allemands sont traduits quand la recherche de prix a besoin des anglais (la recherche de prix fonctionne avec un objet allemand).",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.3.27",
+    kind: "features",
+    title: { en: "Clearer comparisons, options your way", fr: "Des comparaisons plus claires, des options à votre goût" },
+    sections: [
+      {
+        heading: { en: "New", fr: "Nouveau" },
+        items: [
+          {
+            en: "Compare with my gear: the effects gained, lost and changed are listed, and the totals show the detail of each resistance and of the elemental DPS (fire, cold, lightning).",
+            fr: "Comparaison avec votre équipement : les effets gagnés, perdus et modifiés sont listés, et les totaux donnent le détail de chaque résistance et du DPS élémentaire (feu, froid, foudre).",
+          },
+          {
+            en: "Options: choose which sections are shown with \"Customize sections\". Hidden sections keep working.",
+            fr: "Options : choisissez les rubriques affichées avec « Personnaliser les rubriques ». Les rubriques masquées restent actives.",
+          },
+          {
+            en: "Passives an item allocates (Distorted Amulet, anointments) are shown, and the Distorted Amulet's can be searched in the price check.",
+            fr: "Les passifs alloués par un objet (Distorted Amulet, onctions) sont affichés, et ceux de la Distorted Amulet peuvent être cherchés dans la recherche de prix.",
+          },
+          {
+            en: "Hover an underlined damage type in a modifier to read what it means.",
+            fr: "Survolez un type de dégâts souligné dans un modificateur pour lire sa définition.",
+          },
+          {
+            en: "The title bar shows the version: click it to read the release notes again.",
+            fr: "La barre de titre affiche la version : cliquez dessus pour relire les nouveautés.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Fixes", fr: "Corrections" },
+        items: [
+          {
+            en: "Shortcuts no longer stop responding until a restart.",
+            fr: "Les raccourcis ne cessent plus de répondre jusqu'au redémarrage.",
+          },
+          {
+            en: "Two settings changed at almost the same time no longer overwrite each other.",
+            fr: "Deux réglages modifiés presque en même temps ne s'écrasent plus.",
+          },
+          {
+            en: "Security: each window only has the permissions it uses, and the app only loads content from the sources it needs.",
+            fr: "Sécurité : chaque fenêtre n'a que les permissions qu'elle utilise, et l'application ne charge que du contenu des sources dont elle a besoin.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Thank you", fr: "Merci" },
+        items: [
+          {
+            en: "Thank you to our contributor FreeBarbie for reviewing the code! Four points from this review are addressed in this version: shortcuts that could stop responding until a restart, settings that could overwrite each other, separate permissions for each window, and a content security policy.",
+            fr: "Merci à notre contributeur FreeBarbie pour sa relecture du code ! Quatre points de cette relecture sont traités dans cette version : des raccourcis qui pouvaient ne plus répondre jusqu'au redémarrage, des réglages qui pouvaient s'écraser entre eux, des permissions séparées pour chaque fenêtre et une politique de sécurité du contenu.",
+          },
+          {
+            en: "A big thank you to KingDJoshy for contributing some Claude credits <3",
+            fr: "Un grand merci à KingDJoshy pour avoir offert des crédits Claude <3",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.3.26",
+    kind: "fixes",
+    title: { en: "Price check fix", fr: "Correction de la recherche de prix" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Price check: checking a new item while the previous one's prices were still loading showed an error (\"reading 'listings'\") and searched nothing. The new item's search now replaces the running one, and late replies for the previous item are ignored.",
+            fr: "Recherche de prix : vérifier un nouvel objet pendant que les prix du précédent chargeaient encore affichait une erreur (« reading 'listings' ») sans rien chercher. La recherche du nouvel objet remplace maintenant celle en cours, et les réponses en retard pour l'objet précédent sont ignorées.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.3.25",
+    kind: "fixes",
+    title: { en: "Safer profile imports and trade login", fr: "Import de profils et connexion au trade plus sûrs" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Importing a profiles file now only adds profiles: it can no longer change your trade-site login.",
+            fr: "Importer un fichier de profils ajoute seulement des profils : il ne peut plus modifier votre connexion au site de trade.",
+          },
+          {
+            en: "Trade-site login: a failed save keeps the login saved before, and removing it reports an error instead of failing silently.",
+            fr: "Connexion au site de trade : un enregistrement qui échoue garde la connexion précédente, et sa suppression affiche une erreur au lieu d'échouer sans rien dire.",
+          },
+          {
+            en: "The log file stays small during long sessions.",
+            fr: "Le fichier journal reste petit pendant les longues sessions.",
+          },
+          {
+            en: "Thanks to mschoenbein for these fixes.",
+            fr: "Merci à mschoenbein pour ces corrections.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.3.24",
+    kind: "features",
+    title: { en: "Well of Souls tiers on screen, omen costs, rarity filter", fr: "Tiers du Puits des âmes à l'écran, coût des omens, filtre de rareté" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Well of Souls: press the screen read key to see the tier of each of the three options beside it on screen. No need to check the item first: LazyPoe2 reads its base on screen.",
+            fr: "Puits des âmes : avec le raccourci de lecture d'écran, le tier de chacun des trois choix s'affiche à côté sur l'écran. Plus besoin de vérifier l'objet avant : LazyPoe2 lit sa base à l'écran.",
+          },
+          {
+            en: "Unrevealed Desecrated modifier: with Abyssal bones picked, the item lists what the Well of Souls can offer in that slot.",
+            fr: "Modificateur profané non révélé : avec les Os abyssaux sélectionnés, l'objet liste ce que le Puits des âmes peut proposer pour cet emplacement.",
+          },
+          {
+            en: "Omens: each ticked omen shows its price, with the total cost of the currency and its omens.",
+            fr: "Omens : chaque omen coché affiche son prix, avec le coût total de l'orbe et de ses omens.",
+          },
+          {
+            en: "Screen read prices: the most expensive line of a list stands out (on or off, and its colour, in Options → Experimental).",
+            fr: "Prix lus à l'écran : la ligne la plus chère d'une liste est mise en valeur (activable, couleur au choix dans Options → Experimental).",
+          },
+          {
+            en: "Price check: a Rarity menu, as on the trade site. No rarity filter by default; an option can start from the item's own rarity.",
+            fr: "Recherche de prix : un menu Rareté, comme sur le site de trade. Pas de filtre par défaut ; une option permet de partir de la rareté de l'objet.",
+          },
+          {
+            en: "Tablets can be left out of the gear score and the price check, and are by default.",
+            fr: "Les Tablettes peuvent être exclues du score d'équipement et de la recherche de prix, et le sont par défaut.",
+          },
+          {
+            en: "Options: the search bar stays at the top while you scroll, and long pages scroll more smoothly.",
+            fr: "Options : la barre de recherche reste en haut pendant le défilement, et les longues pages défilent plus vite.",
+          },
+          {
+            en: "Fixed: the price check found nothing for some uniques (Sanguine Diviner); holding the shortcut key after a check no longer moves your character; the Abyssal lords' omens are hidden where they can't work.",
+            fr: "Corrigé : la recherche de prix ne trouvait rien pour certains uniques (Sanguine Diviner) ; garder la touche du raccourci enfoncée ne fait plus bouger le personnage ; les omens des seigneurs abyssaux sont masqués là où ils ne marchent pas.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.23",
     kind: "fixes",
     title: { en: "Patch 1.0.0c: renamed reforging materials", fr: "Patch 1.0.0c : matériaux de reforge renommés" },
@@ -583,7 +795,7 @@ function compare(a: string, b: string): number {
 
 /** The notes of the releases after `lastSeen`, up to `current`, newest first. */
 /** Every release's notes on GitHub, for the older ones. */
-export const RELEASES_URL = "https://github.com/andyanthoine/LazyPoe2/releases";
+export const RELEASES_URL = "https://github.com/xtraxion/LazyPoe2/releases";
 
 /** The last `count` releases up to the running one, newest first. */
 export function recentNotes(current: string, count = 10, notes = RELEASE_NOTES): ReleaseNotes[] {

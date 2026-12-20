@@ -128,7 +128,7 @@ fn with_limiter<T>(kind: Kind, f: impl FnOnce(&mut Limiter) -> T) -> T {
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("LazyPoe2/", env!("CARGO_PKG_VERSION"), " (github.com/andyanthoine/LazyPoe2)"))
+        .user_agent(concat!("LazyPoe2/", env!("CARGO_PKG_VERSION"), " (github.com/xtraxion/LazyPoe2)"))
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())

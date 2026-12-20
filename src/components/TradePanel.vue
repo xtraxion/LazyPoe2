@@ -2,6 +2,7 @@
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
+import { latestSearch } from "../item/latest-search";
 import { listingItem, type ListingItem } from "../item/listing-item";
 import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
@@ -24,6 +25,8 @@ import {
   type RowGroup,
   type TradeOptions,
   type TradeRow,
+  startRarity,
+  type SearchRarity,
 } from "../item/trade";
 import { debugLog } from "../debug";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
@@ -85,6 +88,8 @@ function setLevelLimit(text: string) {
   if (Number.isFinite(n) && n >= 1) levelLimit.value = Math.min(n, 100);
   maxRequiredLevel.value = true;
 }
+/** The rarity searched: as the options say at first ("any": every rarity but unique). */
+const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -98,6 +103,7 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
+    rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
   },
@@ -188,7 +194,7 @@ const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 
 const currentQuery = () =>
-  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item);
+  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item);
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -215,7 +221,8 @@ interface Listing {
   /** The listed item, from the same fetch answer. */
   item?: ListingItem;
 }
-const results = ref<{ id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string } | null>(null);
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string };
+const results = ref<SearchResults | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
 const loggedIn = ref(false);
 invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
@@ -248,6 +255,8 @@ async function fetchMore() {
   loading.value = true;
   try {
     const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
+    // Another item's search started meanwhile: this reply is no longer wanted.
+    if (results.value !== r) return;
     r.listings.push(
       ...raw.filter((x) => x && !isOwn(x.listing?.account?.name ?? "")).map((x) => ({
         id: x.id,
@@ -266,35 +275,34 @@ async function fetchMore() {
       })),
     );
   } catch (e) {
-    priceError.value = errorText(e);
+    if (results.value === r) priceError.value = errorText(e);
   } finally {
-    loading.value = false;
+    if (results.value === r) loading.value = false;
     nextTick(() => emit("layout"));
   }
 }
 
+/** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
+const runSearch = latestSearch();
 async function searchPrices() {
-  if (loading.value) return;
   const query = currentQuery();
-  loading.value = true;
-  priceError.value = "";
-  try {
-    const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
+  await runSearch(
+    () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
+    async (r) => {
     results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
-    loading.value = false;
+    // The reactive copy, the one results.value gives back: compared below.
+    const res = results.value;
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
     // Your own listings are left out: one more request when they took room (3 at most).
-    for (let i = 0; i < 3 && results.value.listings.length < wanted && results.value.fetched < results.value.ids.length && !priceError.value; i++) {
+    for (let i = 0; i < 3 && results.value === res && res.listings.length < wanted && res.fetched < res.ids.length && !priceError.value; i++) {
       await fetchMore();
     }
-    results.value.listings.splice(wanted);
-  } catch (e) {
-    priceError.value = errorText(e);
-  } finally {
-    loading.value = false;
-    nextTick(() => emit("layout"));
-  }
+    res.listings.splice(wanted);
+    },
+    { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
+  );
+  nextTick(() => emit("layout"));
 }
 // Each new item: its prices searched once, right away (two requests).
 watch(found, () => {
@@ -357,6 +365,15 @@ function openListing(l: Listing) {
     <label v-if="!found.unique && found.category" class="check base">
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: found.base }) }}
+    </label>
+    <label v-if="!found.unique" class="check base" :title="t('Only items of this rarity, as on the trade site')">
+      {{ t("Rarity") }}
+      <select v-model="rarity" class="rarity">
+        <option value="any">{{ t("Any rarity (no filter)") }}</option>
+        <option value="normal">{{ t("Normal") }}</option>
+        <option value="magic">{{ t("Magic") }}</option>
+        <option value="rare">{{ t("Rare") }}</option>
+      </select>
     </label>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
@@ -524,6 +541,7 @@ function openListing(l: Listing) {
 </template>
 
 <style scoped>
+.rarity { margin-left: 0.4em; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.3rem; font: inherit; }
 .trade { display: flex; flex-direction: column; gap: 0.3rem; }
 .head h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
 .meta { margin: 0.1rem 0 0.2rem; color: #8a8170; font-size: 0.8em; }

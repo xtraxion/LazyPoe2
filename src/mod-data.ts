@@ -10,7 +10,7 @@ import { resolveFrench } from "./item/french";
 import { resolveGerman } from "./item/german";
 import { logMessage } from "./updates";
 
-const REMOTE_URL = "https://raw.githubusercontent.com/andyanthoine/LazyPoe2/main/src/data/mod-data.json";
+const REMOTE_URL = "https://raw.githubusercontent.com/xtraxion/LazyPoe2/main/src/data/mod-data.json";
 const STORAGE_KEY = "lazypoe2.modData";
 const CHECKED_KEY = "lazypoe2.modDataChecked";
 const DAY_MS = 24 * 60 * 60 * 1000;

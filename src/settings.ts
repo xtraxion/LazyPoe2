@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CurrencyId } from "./item/currency";
 import type { ItemRules } from "./item/item-rules";
-import type { AlwaysTick, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
+import type { AlwaysTick, RarityFilter, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
 
 export interface Binding {
   /** W3C key code ("KeyV", "F5", "AltLeft"…) or "MouseLeft/Right/Middle/Back/Forward". */
@@ -149,6 +149,8 @@ export interface Settings {
     /** Item types whose price check listings are neither scored nor coloured. */
     tradeSkip?: string[];
     /** Weapon sets in my gear: only the set in use counts ("swap", the default), or both. */
+    /** Tablets added once to the lists of types left out (kept as read; set by the app). */
+    tabletsLeftOut?: boolean;
     weaponSets?: "swap" | "both";
     /** The weapon set in use, in "swap" mode. */
     activeSet?: 1 | 2;
@@ -161,6 +163,9 @@ export interface Settings {
   screenReadFollow: boolean;
   /** Seconds between two reads of that list while its labels are shown. */
   screenReadInterval: number;
+  /** The most expensive line's price label stands out, in this colour ("#rrggbb"). */
+  screenReadBest: boolean;
+  screenReadBestColor: string;
   /** Text colours of the item view ("#rrggbb"). */
   textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string; priceBars: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */
@@ -170,13 +175,14 @@ export interface Settings {
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
-  trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string };
+  trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
   chatCommands: boolean;
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */
   optionsCollapsed: string[];
+  optionsHidden?: string[];
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
   /** Last update check, in seconds since 1970. */
@@ -195,7 +201,36 @@ export type ShortcutId = keyof Settings["shortcuts"];
 export const NO_BINDING: Binding = { code: "", vk: 0, modifiers: [], label: "Not set" };
 
 export const getSettings = () => invoke<Settings>("get_settings");
-export const saveSettings = (settings: Settings) => invoke("save_settings", { settings });
+
+/** Only what changes: objects by field, lists whole, null to remove a key (or empty a setting). */
+export type Changes<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: Changes<T[K]> | null } : T;
+
+/** Saves these settings over the ones as they are now (never a whole copy, which may be old); returns them all. */
+export const saveSettings = (changes: Changes<Settings>) => invoke<Settings>("save_settings", { changes });
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The settings with these changes, as the app saves them (merge_json in settings.rs): to show them at once. */
+export function applyChanges<T>(target: T, changes: Changes<NoInfer<T>>): T {
+  const out: Record<string, unknown> = isObject(target) ? { ...target } : {};
+  for (const [key, value] of Object.entries(changes as object)) {
+    if (value === null) delete out[key];
+    else if (value !== undefined) out[key] = isObject(value) ? applyChanges(out[key], value as Changes<unknown>) : value;
+  }
+  return out as T;
+}
+
+/** The changes that turn `before` into `after`. */
+export function changesBetween<T extends object>(before: T, after: T): Changes<T> {
+  const [a, b] = [before as Record<string, unknown>, after as Record<string, unknown>];
+  const out: Record<string, unknown> = {};
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const [x, y] = [a[key], b[key]];
+    if (JSON.stringify(x) === JSON.stringify(y)) continue;
+    out[key] = y === undefined ? null : isObject(x) && isObject(y) ? changesBetween(x, y) : y;
+  }
+  return out as Changes<T>;
+}
 
 const MOUSE_BUTTONS: Record<number, { code: string; vk: number; label: string }> = {
   0: { code: "MouseLeft", vk: 0x01, label: "Left click" },

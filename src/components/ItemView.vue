@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import GameTerms from "./GameTerms.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
-import { tradeRows } from "../item/trade";
+import { compareEffects, compareTotals, groupEffects } from "../item/compare-effects";
 import { gameName, itemModText, language, t } from "../i18n";
 import type { ItemSection } from "../settings";
 import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
@@ -39,7 +40,7 @@ import {
   type CurrencyOutcome,
   type Grade,
 } from "../item/currency";
-import { priceLabel, prices } from "../prices";
+import { priceLabel, prices, valueLabel } from "../prices";
 import { defaultScope, gradeColourOf, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { debugLog, debugState } from "../debug";
@@ -122,23 +123,13 @@ const mine = computed(() => {
   const text = comparing.value ? props.myGear?.[comparing.value] : undefined;
   return text ? readItem(text) : null;
 });
+/** Passives the item allocates, its own or anointed, outside the modifiers. */
+const allocated = computed(() => [...(props.item.allocations ?? []), ...props.item.enchants.filter((l) => l.startsWith("Allocates "))]);
+const effectRows = computed(() => mine.value ? compareEffects(props.item, mine.value, modData) : []);
+const effectGroups = computed(() => groupEffects(effectRows.value));
 const mineScore = computed(() => (mine.value && score.value && props.rules ? itemScore(mine.value, modData, props.rules) : undefined));
 /** Weapon, defence and total values of both items, side by side (the price check's rows). */
-const compareRows = computed(() => {
-  if (!mine.value) return [];
-  const pick = (item: ParsedItem) =>
-    tradeRows(item, modData).rows.filter((r) => r.group === "weapon" || r.group === "defence" || r.group === "total");
-  const here = pick(props.item);
-  const theirs = pick(mine.value);
-  const ids = [...new Set([...here, ...theirs].map((r) => r.target.id))];
-  return ids.map((id) => {
-    const a = here.find((r) => r.target.id === id);
-    const b = theirs.find((r) => r.target.id === id);
-    const v = a?.value ?? 0;
-    const w = b?.value ?? 0;
-    return { id, label: (a ?? b)!.label, here: v, mine: w, diff: Math.round((v - w) * 10) / 10 };
-  });
-});
+const compareRows = computed(() => (mine.value ? compareTotals(props.item, mine.value, modData) : []));
 /** The compare shortcut: the first saved slot's comparison, or the notice that none is saved. */
 const noGearSaved = ref(false);
 watch(
@@ -235,6 +226,15 @@ function priceName(p: { currency: { name: string }; grade: Grade; outcome: Curre
   return p.currency.name;
 }
 const priceOf = (name: string) => (props.priceUnits?.length ? priceLabel(name, props.priceUnits) : "");
+/** The ticked omens that work with this currency on this item. */
+const activeOmens = (p: { currency: { id: CurrencyId } }) => omensFor(p.currency.id, itemClass.value).filter((o) => omens.value.includes(o.name));
+/** Cost of one use: the currency and its ticked omens ("" when a price is unknown). */
+function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade; outcome: CurrencyOutcome }): string {
+  const values = prices.snapshot?.values;
+  if (!values || !props.priceUnits?.length) return "";
+  const parts = [priceName(p), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
+  return parts.every((v) => v !== undefined) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
+}
 
 const slots = computed(() => affixSlots(props.item));
 /** Possible mods in the item's own language (French game, French lines), whatever the interface. */
@@ -696,6 +696,9 @@ onUnmounted(() => headObserver.disconnect());
         · {{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</span
       >
     </p>
+    <div v-if="allocated.length" class="current">
+      <p v-for="allocation in allocated" :key="allocation" class="mod-lines">{{ allocation }}</p>
+    </div>
     <p v-if="hasGrades" class="grades">
       <span v-if="gradeCount('good')" class="g-good">★ {{ t(gradeCount("good") === 1 ? "1 good modifier" : "{n} good modifiers", { n: gradeCount("good") }) }}</span>
       <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
@@ -748,12 +751,20 @@ onUnmounted(() => headObserver.disconnect());
         <b>{{ score.total }}</b><b>{{ mineScore.total }}</b>
         <span class="diff" :class="{ up: score.total > mineScore.total, down: score.total < mineScore.total }">{{ signed(Math.round((score.total - mineScore.total) * 10) / 10) }}</span>
       </p>
-      <p v-for="r in compareRows" :key="r.id" class="compare-row">
-        <span class="label">{{ r.label }}</span>
+      <p v-for="r in compareRows" :key="r.id" class="compare-row" :class="{ part: r.part }">
+        <span class="label">{{ t(r.label) }}</span>
         <span>{{ r.here }}</span><span>{{ r.mine }}</span>
         <span class="diff" :class="{ up: r.diff > 0, down: r.diff < 0 }">{{ signed(r.diff) }}</span>
       </p>
-      <p v-if="!compareRows.length && !mineScore" class="effect">{{ t("Nothing to compare on these two items.") }}</p>
+      <section v-for="group in effectGroups" :key="group.kind" class="effect-group" :class="group.kind">
+        <h4>{{ t(group.title) }}</h4>
+        <p v-for="(r, i) in group.rows" :key="i" class="effect-line">
+          <span>{{ group.kind === 'added' ? '+ ' : group.kind === 'removed' ? '− ' : '' }}{{ r.line }}</span>
+          <span v-if="r.kind === 'changed'" class="effect-change"> — {{ r.diff }} {{ t("(was {value})", { value: r.mine }) }}</span>
+        </p>
+      </section>
+      <p v-if="effectRows.length" class="manual">{{ t("Changes show This item − Mine, not whether an effect is better. No character DPS or recovery is inferred.") }}</p>
+      <p v-if="!compareRows.length && !effectRows.length && !mineScore" class="effect">{{ t("Nothing to compare on these two items.") }}</p>
       <p class="manual">{{ t(MANUAL) }}</p>
     </div>
     <p v-if="dps && !hidden.includes('dps')" class="dps" :title="dpsTitle">
@@ -802,10 +813,10 @@ onUnmounted(() => headObserver.disconnect());
           </button>
         </span>
       </div>
-      <div v-if="omensFor(p.currency.id).length" class="omens">
+      <div v-if="omensFor(p.currency.id, itemClass).length" class="omens">
         <span class="effect">{{ t("Omens:") }}</span>
         <button
-          v-for="o in omensFor(p.currency.id)"
+          v-for="o in omensFor(p.currency.id, itemClass)"
           :key="o.name"
           class="omen"
           :class="{ active: omens.includes(o.name) }"
@@ -814,9 +825,14 @@ onUnmounted(() => headObserver.disconnect());
         >
           <img :src="o.icon" :alt="o.name" />
         </button>
-        <span v-if="omens.length" class="effect active-omens">{{
-          omensFor(p.currency.id).filter((o) => omens.includes(o.name)).map((o) => gameName(o.name).replace('Omen of ', '')).join(', ')
-        }}</span>
+        <span v-if="activeOmens(p).length" class="effect active-omens"
+          ><template v-for="(o, i) in activeOmens(p)" :key="o.name"
+            >{{ i ? ", " : "" }}{{ gameName(o.name).replace("Omen of ", "") }}<span v-if="priceOf(o.name)" class="price">
+              {{ priceOf(o.name) }}</span
+            ></template
+          ></span
+        >
+        <span v-if="activeOmens(p).length && totalCost(p)" class="total-cost">{{ t("Total: {price}", { price: totalCost(p) }) }}</span>
       </div>
       <p v-if="!p.outcome.error && p.outcome.bone" class="info bone">
         <img :src="p.outcome.bone.icon" alt="" /> {{ t("Use: {bone}", { bone: gameName(p.outcome.bone.name) }) }}
@@ -832,7 +848,7 @@ onUnmounted(() => headObserver.disconnect());
       <h3>{{ t("Unique modifiers") }}</h3>
       <ul class="current">
         <li v-for="(mod, i) in uniqueMods" :key="i" :class="{ implicit: mod.kind === 'implicit' }">
-          <span class="mod-lines"><span v-for="line in mod.lines" :key="line">{{ line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, "") }}</span></span>
+          <span class="mod-lines"><span v-for="line in mod.lines" :key="line"><GameTerms :text="line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, '')" /></span></span>
         </li>
       </ul>
     </div>
@@ -846,6 +862,7 @@ onUnmounted(() => headObserver.disconnect());
       <ul class="current">
         <template v-for="({ mod, index, tiers, removedBy, fracture }, i) in group.mods" :key="i">
         <li
+          tabindex="0"
           :class="[
             { hint: tiers, removable: removedBy, fractured: isFractured(mod), 'rule-click': rules && types[index], open: editing === index },
             modGrades[index] ? `g-${modGrades[index]}` : '',
@@ -872,7 +889,7 @@ onUnmounted(() => headObserver.disconnect());
           >
           <span class="mod-lines"
             ><span v-for="(line, j) in mod.lines" :key="line"
-              >{{ line }}<span v-if="j === 0 && isFractured(mod)" class="fractured-badge">◈ {{ t("Fractured") }}</span></span
+              ><GameTerms :text="line" /><span v-if="j === 0 && isFractured(mod)" class="fractured-badge">◈ {{ t("Fractured") }}</span></span
             ></span
           >
           <span v-if="score?.parts[index] != null" class="pts" :title="t('Gear score points of this tier')">{{ t("{n} pts", { n: score.parts[index]! }) }}</span>
@@ -894,6 +911,7 @@ onUnmounted(() => headObserver.disconnect());
         </p>
         <ul class="possible">
           <li
+            tabindex="0"
             v-for="family in group.possible!"
             :key="family.type"
             :title="
@@ -1042,8 +1060,17 @@ onUnmounted(() => headObserver.disconnect());
 .compare p { margin: 0.1em 0; }
 .compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; }
 .compare-head { grid-template-columns: 1fr 1fr; color: #a59d8a; font-size: 0.85em; }
-.compare-row span:not(.label), .compare-row b { text-align: right; }
-.compare .label { color: #c9c2ad; }
+.compare-row span:not(.label), .compare-row b { text-align: right; overflow-wrap: anywhere; }
+.compare-row.part { font-size: 0.92em; }
+.compare-row.part .label { margin-left: 0.4em; padding-left: 0.8em; border-left: 1px solid #453b29; }
+.effect-group { margin-top: 0.5em; border-top: 1px solid #453b29; padding-top: 0.3em; }
+.effect-group h4 { margin: 0 0 0.2em; font-size: 1em; }
+.effect-group.added { color: #8fd6a8; }
+.effect-group.removed { color: #ff8a8a; }
+.effect-group.changed { color: #c9c2ad; }
+.compare .effect-line { white-space: pre-line; overflow-wrap: break-word; margin: 0.25em 0; }
+.effect-change { color: #d8b36a; }
+.compare .label { overflow-wrap: anywhere; color: #c9c2ad; }
 .compare .diff { color: #a59d8a; }
 .compare .diff.up { color: #8fd6a8; }
 .compare .diff.down { color: #ff8a8a; }
@@ -1124,6 +1151,7 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .omen.active { border-color: #2fd6a6; background: #10302a; }
 .omen.active img { filter: none; opacity: 1; }
 .active-omens { color: #2fd6a6; }
+.total-cost { margin-left: auto; color: #e8c872; font-weight: 600; }
 .bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
 .essence-name { color: #a59d8a; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }

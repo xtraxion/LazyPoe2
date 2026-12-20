@@ -20,6 +20,17 @@ describe("unseenNotes", () => {
     expect(versions(recentNotes("0.4.0", 2, notes))).toEqual(["0.4.0", "0.3.7"]);
   });
   it("has notes for every release, newest first", () => {
-    expect(RELEASE_NOTES[0].version).toBe("0.3.23");
+    const of = (version: string) => version.split(".").map(Number);
+    /** True when a is a newer release than b. */
+    const newer = (a: ReleaseNotes, b: ReleaseNotes) => {
+      const [x, y] = [of(a.version), of(b.version)];
+      for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        if ((x[i] ?? 0) < (y[i] ?? 0)) return false;
+        if ((x[i] ?? 0) > (y[i] ?? 0)) return true;
+      }
+      return false;
+    };
+    for (const [i, n] of RELEASE_NOTES.entries()) if (i) expect(newer(RELEASE_NOTES[i - 1], n)).toBe(true);
+    expect(RELEASE_NOTES[0].version).toBe("0.4.1");
   });
 });

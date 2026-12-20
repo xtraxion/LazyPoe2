@@ -12,6 +12,6 @@ Steps:
 3. Run `scripts\release.ps1`: refreshes the mod data, runs the tests, builds and signs the installer, and writes `latest.json`.
 4. On GitHub, create a release with the tag `vX.Y.Z`, the notes from `RELEASE-NOTES.md`, and upload the two files from `src-tauri\target\release\bundle\nsis`: `LazyPoe2_X.Y.Z_x64-setup.exe` and `latest.json`.
 
-Installed copies check `https://github.com/andyanthoine/LazyPoe2/releases/latest/download/latest.json` once a day.
+Installed copies check `https://github.com/xtraxion/LazyPoe2/releases/latest/download/latest.json` once a day.
 
-Donor codes: `tools\make-code.ps1 "name or e-mail"` prints the code to send to the donor.
+Donor codes are generated with a private tool of the author, which is not part of this repository.

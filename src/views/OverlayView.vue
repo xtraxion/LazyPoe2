@@ -11,7 +11,8 @@ import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
-import { inList, matchNames, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { screenFamilies } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -19,7 +20,7 @@ import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
-import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
+import { applyStrikeRemoved, applyTextColors, changesBetween, getSettings, saveSettings, type Settings } from "../settings";
 import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
 import { modData } from "../mod-data";
 import { tradeSearch, tradeUrl } from "../item/trade";
@@ -39,6 +40,8 @@ const RESIZE_EDGES: ResizeDirection[] = [
 ];
 
 const item = ref<ParsedItem | null>(null);
+/** The last item copied (kept when a later copy fails): the screen read gives its tiers. */
+const lastItem = ref<ParsedItem | null>(null);
 /** The copied text of the item shown (saved as "my gear" on request). */
 const itemText = ref("");
 /** The shown item's colours (most frequent tier mark, gear score verdict), for the title bar or border. */
@@ -54,13 +57,7 @@ const frameAt = (spot: "title" | "border") => {
 const compareNow = ref(false);
 /** "This is my gear": the copied item saved in the settings, by hand only. */
 async function saveGear(slot: string, text: string | null) {
-  const fresh = await getSettings();
-  const myGear = { ...(fresh.myGear ?? {}) };
-  if (text) myGear[slot] = text;
-  else delete myGear[slot];
-  const next = { ...fresh, myGear };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = await saveSettings({ myGear: { [slot]: text || null } });
 }
 // Each item shown: prices refreshed if they're over an hour old (one request at most).
 watch(item, () => {
@@ -175,12 +172,9 @@ function onResize() {
   zoom.value = window.innerWidth / contentWidth();
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(async () => {
-    // Saved over the settings as they are now (never over an older copy of this window's).
     const fresh = await getSettings();
     if (Number.isFinite(zoom.value) && Math.abs(fresh.overlay.scale - zoom.value) > 0.01) {
-      const next = { ...fresh, overlay: { ...fresh.overlay, scale: zoom.value } };
-      settings.value = next;
-      await saveSettings(next);
+      settings.value = await saveSettings({ overlay: { scale: zoom.value } });
     }
     // Resizing from the top or left edges moves the window too.
     const pos = await getCurrentWindow().outerPosition();
@@ -238,11 +232,7 @@ async function openOptions(search?: string) {
 
 async function toggleCurrencyBar() {
   currencyBar.value = !currencyBar.value;
-  // Remembered: saved over the settings as they are now.
-  const fresh = await getSettings();
-  const next = { ...fresh, overlay: { ...fresh.overlay, currencyBar: currencyBar.value } };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = await saveSettings({ overlay: { currencyBar: currencyBar.value } });
   if (detached.value) {
     // Keep the text size: widen or narrow the window by the bar's width.
     markAutoResize();
@@ -382,12 +372,14 @@ onMounted(async () => {
       if (!forMe(payload.window)) return;
       // Read again by itself (the page changed): new labels, or none; never the panel.
       if (payload.auto) {
-        if (!(await showPriceLabels(payload.lines, true))) invoke("hide_labels").catch(() => {});
+        if (!(await showPriceLabels(payload.lines, true)) && !(await showTierLabels(payload.lines))) invoke("hide_labels").catch(() => {});
         return;
       }
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
       // over the game, instead of this panel.
       if (await showPriceLabels(payload.lines)) return;
+      // The Well of Souls' options: the tier of each, beside its line on screen.
+      if (await showTierLabels(payload.lines)) return;
       screenRead.value = { lines: payload.lines, error: payload.error };
       tradeMode.value = false;
       error.value = null;
@@ -400,6 +392,7 @@ onMounted(async () => {
       screenRead.value = null;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
+        if (item.value) lastItem.value = item.value;
         itemText.value = payload.text;
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
@@ -435,7 +428,7 @@ onUnmounted(() => {
  * Price labels beside the priced items a screen read found, over the game (labels window).
  * False when there's none: the screen read panel shows the modifiers instead.
  */
-type PriceTag = { x: number; y: number; height: number; text: string; muted: boolean; key: string };
+type PriceTag = { x: number; y: number; height: number; text: string; muted: boolean; key: string; value?: number };
 /** The labels last put (without the note), to keep a line one read misses (read again: same page). */
 let lastTags: PriceTag[] = [];
 async function showPriceLabels(lines: ScreenLine[], again = false): Promise<boolean> {
@@ -451,7 +444,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   const unpriced = rewards.filter((l) => kept.has(l));
   if (!found.length) return false;
   const tags: PriceTag[] = [
-    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name })),
+    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name, value: values[m.name] === undefined ? undefined : values[m.name] * m.count })),
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
     ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true, key: l.text })),
   ];
@@ -464,7 +457,12 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
     }
   }
   lastTags = tags;
-  const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean }[] = tags.map(({ x, y, height, text, muted }) => ({ x, y, height, text, muted }));
+  // The most expensive line stands out (Options → Experimental), when there are several.
+  const priced = tags.filter((tag) => tag.value !== undefined);
+  const highest = settings.value?.screenReadBest && priced.length > 1 ? Math.max(...priced.map((tag) => tag.value!)) : undefined;
+  const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = tags.map(({ x, y, height, text, muted, value }) => ({
+    x, y, height, text, muted, best: highest !== undefined && value === highest,
+  }));
   // Above the first line: the prices come from an experimental screen read.
   // Of all the labels, kept ones included.
   const first = noteAnchor(tags.map((tag) => ({ ...tag, width: 0 })))!;
@@ -491,6 +489,38 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   }
 }
 
+/**
+ * Modifiers read on screen (the Well of Souls' options): "T2/5" beside each, over the game, for
+ * the last item checked or the base named on screen. False when none was recognised.
+ */
+async function showTierLabels(lines: ScreenLine[]): Promise<boolean> {
+  // The item's tooltip may be on screen too: only the lines under its "Well of Souls" note.
+  const note = lines.find((l) => /well of souls to reveal|puits des [âa]mes pour r[ée]v[ée]ler/i.test(l.text));
+  const found = matchScreen(lines, screenFamilies(item.value ?? lastItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
+  if (!found.length) return false;
+  const tierCount = (m: (typeof found)[number]) => m.family.allTiers.length || m.family.tiers.length;
+  const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = found.map((m) => ({
+    x: m.x + m.width,
+    y: m.y,
+    height: m.height,
+    text: `T${m.rank}/${tierCount(m)}${m.roll !== undefined ? ` · ${Math.round(m.roll * 100)}%` : ""}${m.family.abyssal ? " ◆" : ""}`,
+    muted: false,
+    best: found.length > 1 && m.rank === Math.min(...found.map((x) => x.rank!)),
+  }));
+  const first = noteAnchor(found)!;
+  labels.push({ x: first.x, y: Math.round(first.y - first.height * 1.4), height: first.height, text: t("Experimental OCR: a line may be missed or misread"), muted: true });
+  const left = Math.min(...found.map((m) => m.x)) - 10;
+  const top = Math.min(...found.map((m) => m.y)) - 10;
+  const right = Math.max(...found.map((m) => m.x + m.width)) + 10;
+  const bottom = Math.max(...found.map((m) => m.y + m.height)) + 10;
+  try {
+    await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.text) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Back from a screen read: the item again, or nothing to show. */
 async function closeScreenRead() {
   screenRead.value = null;
@@ -507,12 +537,12 @@ async function showTab(tab: "map" | "craft" | "price") {
   onLayout();
 }
 
-/** A mark or the profile changed in the map check: saved over the settings as they are now. */
+/** A mark or the profile changed in the map check. */
 async function saveMapCheck(check: MapCheck) {
-  const fresh = await getSettings();
-  const next = { ...fresh, mapCheck: check };
-  settings.value = next;
-  await saveSettings(next);
+  if (!settings.value) return;
+  const mapCheck = changesBetween(settings.value.mapCheck, check);
+  settings.value = { ...settings.value, mapCheck: check };
+  await saveSettings({ mapCheck });
 }
 
 /** Magnifier: the price check instead of the mods, and back. */
@@ -630,7 +660,7 @@ async function searchTrade() {
       v-if="screenRead"
       :lines="screenRead.lines"
       :error="screenRead.error"
-      :item="item"
+      :item="item ?? lastItem"
       @back="closeScreenRead"
       @layout="onLayout"
     />

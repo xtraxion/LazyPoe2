@@ -6,6 +6,7 @@ import { createApp, nextTick } from "vue";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import App from "../../src/App.vue";
+import { applyChanges } from "../../src/settings";
 
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
@@ -51,10 +52,10 @@ const settings = {
     tradeVerdicts: true,
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
     scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
-    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins"],
+    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"],
     weaponSets: (params.get("sets") ?? "swap") as "swap",
     activeSet: Number(params.get("set") ?? 1) as 1,
-    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins"],
+    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"],
   },
   myGear: params.get("gear")
     ? {
@@ -91,11 +92,13 @@ const settings = {
   screenRead: true,
   screenReadFollow: true,
   screenReadInterval: 2,
+  screenReadBest: true,
+  screenReadBestColor: "#2fd6a6",
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f", priceBars: "#4f8f7b" },
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   currencyMulti: params.get("multi") === "1",
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "" },
+  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "none" },
   chatCommands: params.get("chat") === "1",
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [
@@ -105,6 +108,7 @@ const settings = {
   ),
   optionsOrder: [],
   optionsCollapsed: [],
+  optionsHidden: [],
   checkUpdates: true,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
@@ -121,8 +125,7 @@ mockIPC(
         return settings;
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
-        Object.assign(settings, (args as { settings: object }).settings);
-        return null;
+        return Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
       case "price_leagues":
         return [
           { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },

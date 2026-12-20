@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: 💬 Questions, help & chat
-    url: https://github.com/andyanthoine/LazyPoe2/discussions
+    url: https://github.com/xtraxion/LazyPoe2/discussions
     about: Not sure it's a bug? Want to share a craft? Head to Discussions.
   - name: ♥ Donation code not received
     url: https://github.com/andyanthoine/LazyPoe2#support-the-project-

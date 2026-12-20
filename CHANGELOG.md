@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.4.1
+
+- Upstream update: the latest LazyPoe2 features (compare with my gear, customizable sections, allocated passives, Well of Souls options on screen, the security work on the windows and the content), with the mod data of PoE2 1.0.0.5.3.
+- German client: the resistances of a German item are added up in the comparison table, like in English and French.
+- German client: the numbers of a German line are compared like the English ones (a difference instead of an addition and a removal).
+- German client: the elemental damage of a German weapon is told apart (fire, cold, lightning), so its DPS per element is right.
+- German client: the passives an item allocates (Distorted Amulet) are read and can be searched in the price check.
+- The links of the app (repository, releases, mod data) point to the fork this build comes from.
+
+## 0.4.0
+
+- German game client: an item copied in game is read with its German names, modifiers and values; the price check works with a German item.
+
+## 0.3.27
+
+- Compare with my gear: effects gained, lost and changed; detail of each resistance and of the elemental DPS.
+- Options: "Customize sections" chooses the sections shown; hidden ones keep working.
+- Allocated passives shown (Distorted Amulet, anointments); the Distorted Amulet's searched in the price check.
+- Definitions on elemental damage types; version in the title bar, opening the release notes.
+- Shortcuts no longer stop responding until a restart.
+- Settings saved field by field: two changes at once no longer overwrite each other.
+- Separate permissions for each window, and a content security policy.
+- Thank you to our contributor FreeBarbie for reviewing the code! Four points from this review are addressed in this version: shortcuts that could stop responding until a restart, settings that could overwrite each other, separate permissions for each window, and a content security policy.
+- A big thank you to KingDJoshy for contributing some Claude credits <3
+
+## 0.3.26
+
+- Price check: a new item's search replaces the running one (no `reading 'listings'` error, no previous item's prices).
+
+## 0.3.25
+
+- Profile imports only add profiles, never a trade-site login (thanks @mschoenbein).
+- Trade-site login: written through a temporary file; a failed removal is reported.
+- Log file rotated during long sessions; release script stops on the first failed step; Windows checks on pull requests.
+
+## 0.3.24
+
+- Well of Souls: the tier of each option shown beside it on screen (screen read), without checking the item first.
+- Unrevealed Desecrated modifier: the Well of Souls pool for its slot, with Abyssal bones picked.
+- Omens: price of each ticked omen and the total cost; the Abyssal lords' omens hidden where they can't work.
+- Screen read: the most expensive line's price label stands out (colour in Experimental options).
+- Price check: Rarity menu, no rarity filter by default (option: the item's own rarity); stats with several trade ids searched under all of them.
+- Tablets in the item types left out, left out by default.
+- A shortcut key held after a check no longer reaches the game (D moved the character).
+- Options: sticky search bar, off-screen sections not rendered.
+- Mod data: RePoE 1.0.0.5.2 (patch 1.0.0c).
+
 ## 0.3.23
 
 - Reforging: the upgrading materials renamed by patch 1.0.0c (Sanguar Resin, Thread and Oil, formerly Crimson Copper, Leather and Silver), with their icons and exchange ids.
