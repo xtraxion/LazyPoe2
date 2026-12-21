@@ -32,3 +32,6 @@ src-tauri/supporter.key
 
 # Local notes for Claude Code (not part of the project)
 CLAUDE.md
+
+# Python cache of the portable packaging helper
+__pycache__/

@@ -82,6 +82,7 @@
     "allow-trade-login-clear",
     "allow-debug-record",
     "allow-debug-report",
-    "allow-open-debug-report"
+    "allow-open-debug-report",
+    "allow-portable-mode"
   ]
 }

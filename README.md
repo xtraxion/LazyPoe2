@@ -120,7 +120,11 @@ Mod data comes from [RePoE PoE2](https://repoe-fork.github.io/poe2/) (extracted 
 
 ## Download
 
-Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe2_x.y.z_x64-setup.exe`) and run it. No administrator rights needed.
+Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe2.DE_x.y.z_x64-setup.exe`) and run it. No administrator rights needed.
+
+Alternatively, download `LazyPoe2.DE_x.y.z_x64-portable.zip`, extract it completely to a writable folder and run `lazy-poe2.exe`. Keep `portable.txt` beside the executable: it selects portable mode. Keep the adjacent `data` folder when moving or backing up the app. To update, close the app and extract the new portable ZIP into the same folder, replacing the executable while preserving `data` and the marker. The WebView2 Runtime may be needed. Portable data may contain sensitive login information.
+
+Older releases shipped the installer only.
 
 > **"Windows protected your PC"?** The installer isn't code-signed (certificates are expensive for a free tool). Click **More info → Run anyway**.
 
@@ -141,11 +145,11 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 **Does it need an update after each game patch?** Usually not: the mod data is refreshed every day on this repository, and LazyPoe2 downloads it by itself (once a day). New versions of the app are only needed for new features.
 
-**How do I update it?** When a new version is out, a banner appears at the top of the main window: one click downloads it from this page's releases, checks its signature, installs it and restarts, keeping your settings.
+**How do I update it?** Installed copies can use the in-app updater, which checks the installer signature and keeps settings. For a portable copy, update manually with the portable ZIP as described above; do not install the updater's installer over the portable folder.
 
-**Something went wrong, is there a log?** Yes: `lazypoe2.log` in `%LOCALAPPDATA%\com.lazypoe2.app\logs`. It stays on your PC and never grows past about 512 KB. Open it with **Open the log** in the settings. The easiest way to share it: **Copy diagnostic info**, then paste it in a [bug report](../../issues/new). It has your settings and the end of the log, but no donor name or code.
+**Something went wrong, is there a log?** Yes: `lazypoe2.log` in `%LOCALAPPDATA%\com.xtraxion.lazypoe2\logs` (a portable copy keeps it in its `data\logs` folder). It stays on your PC and never grows past about 512 KB. Open it with **Open the log** in the settings. The easiest way to share it: **Copy diagnostic info**, then paste it in a [bug report](../../issues/new). It has your settings and the end of the log, but no donor name or code.
 
-**How do I uninstall it?** From Windows' *Installed apps*, then delete the `%APPDATA%\com.lazypoe2.app` folder if you want your settings gone too.
+**How do I uninstall it?** From Windows' *Installed apps*, then delete the `%APPDATA%\com.xtraxion.lazypoe2` folder if you want your settings gone too.
 
 ## Feedback, bugs and ideas 💬
 

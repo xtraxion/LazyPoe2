@@ -45,9 +45,23 @@ jobs:
 
       - run: npm test
 
+      # Refuse to alter an already published release on manual reruns.
+      - name: Check release is not published
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          # One page covers this repository's releases (far fewer than 100).
+          $releases = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" | ConvertFrom-Json)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not list releases' }
+          $existing = @($releases | Where-Object { $_.tag_name -eq $env:RELEASE_TAG })
+          if ($existing.Count -gt 0 -and -not $existing[0].draft) { throw 'Refusing to modify a published release' }
+
       # The updater signature: the key pair is ours, the public key is in
       # src-tauri/tauri.conf.json (plugins.updater.pubkey).
       - name: Build and publish the release
+        id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -60,3 +74,29 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: --target x86_64-pc-windows-msvc
+
+      # Reuse the executable built by Tauri; never include local user data.
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          python .github/workflows/package-portable.py `
+            src-tauri/target/x86_64-pc-windows-msvc/release/lazy-poe2.exe `
+            .github/workflows/portable-README.txt portable-artifacts
+          if ($LASTEXITCODE -ne 0) { throw 'Portable packaging failed' }
+
+      - name: Upload portable ZIP to draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}
+        run: |
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $release.draft) { throw 'Release is not a draft' }
+          $zip = @(Get-ChildItem portable-artifacts -Filter '*-portable.zip')
+          if ($zip.Count -ne 1) { throw 'Expected exactly one portable ZIP' }
+          # A draft release is not reachable by tag, so the upload goes by release id.
+          gh api --method POST `
+            -H "Content-Type: application/octet-stream" `
+            --input $zip[0].FullName `
+            "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID/assets?name=$($zip[0].Name)"
+          if ($LASTEXITCODE -ne 0) { throw 'Portable upload failed' }

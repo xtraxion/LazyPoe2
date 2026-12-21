@@ -13,6 +13,7 @@ mod ocr;
 mod overlay;
 mod note_overlay;
 mod played;
+mod portable;
 mod prices;
 mod settings;
 mod supporter;
@@ -247,7 +248,11 @@ fn screen_read(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut context = tauri::generate_context!();
+    // A portable copy (portable.txt beside the executable) keeps everything it writes in
+    // its own data folder: see portable::apply. Installed copies stay as they were.
+    let portable = portable::apply(&mut context.config_mut().app);
+    let builder = tauri::Builder::default()
         // Must be the first plugin: a second launch just shows the running copy's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
         .plugin(tauri_plugin_autostart::Builder::new().build())
@@ -261,7 +266,6 @@ pub fn run() {
                 })
                 .build(),
         )
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(tray::on_window_event)
@@ -320,6 +324,7 @@ pub fn run() {
             debug::open_debug_report,
             supporter::supporter_status,
             supporter::unlock_supporter,
+            portable::portable_mode,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -336,8 +341,16 @@ pub fn run() {
             std::thread::spawn(move || hotkeys::watch_show_window_key(watch));
             std::thread::spawn(move || hotkeys::sync_keyboard_shortcuts(handle));
             Ok(())
-        })
-        .run(tauri::generate_context!())
+        });
+    // The in-app updater downloads and runs the Windows installer, which would land over
+    // a portable folder: that copy is updated by extracting the new portable ZIP.
+    let builder = if portable {
+        builder
+    } else {
+        builder.plugin(tauri_plugin_updater::Builder::new().build())
+    };
+    builder
+        .run(context)
         .expect("error while running tauri application");
 }
 

@@ -21,8 +21,29 @@ export const updateState = reactive({
 
 export const logMessage = (message: string) => invoke("log_message", { message }).catch(() => {});
 
+/** A portable copy keeps its data beside its executable and is updated by extracting a
+// new portable ZIP over its folder. The in-app updater would run the Windows installer
+// over that folder, so the backend leaves the updater out entirely (src-tauri/src/lib.rs). */
+const PORTABLE_MESSAGE =
+  "Portable version: update it by extracting the new portable ZIP over its folder. The in-app updater is not part of it.";
+
+/** Whether this copy runs portable (its data folder is beside the executable). */
+export async function isPortable(): Promise<boolean> {
+  try {
+    return await invoke<boolean>("portable_mode");
+  } catch {
+    return false;
+  }
+}
+
 export async function checkForUpdate(manual: boolean): Promise<void> {
   if (updateState.checking) return;
+  if (await isPortable()) {
+    // A portable copy asks the backend once, without the updater: the manual check
+    // answers how it updates instead, the daily check stays invisible.
+    if (manual) updateState.message = PORTABLE_MESSAGE;
+    return;
+  }
   updateState.checking = true;
   updateState.message = "";
   try {
@@ -53,6 +74,7 @@ export async function dailyUpdateCheck(): Promise<void> {
 
 /** Downloads, installs (the signature is checked by the updater) and restarts. Settings are kept. */
 export async function installUpdate(): Promise<void> {
+  if (await isPortable()) return;
   const update = updateState.available;
   if (!update) return;
   let total = 0;

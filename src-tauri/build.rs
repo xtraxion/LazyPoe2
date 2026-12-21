@@ -52,6 +52,7 @@ const COMMANDS: &[&str] = &[
     "open_debug_report",
     "supporter_status",
     "unlock_supporter",
+    "portable_mode",
 ];
 
 fn main() {
