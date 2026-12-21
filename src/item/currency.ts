@@ -506,9 +506,16 @@ export function applyCurrency(
       const bone = boneFor(ctx.itemClass);
       const pool = ctx.desecrated;
       // Not revealed yet: what the Well of Souls can offer for it, in its own slot.
-      const hidden = item.mods.find((m) => isDesecrated(m) && m.lines.some((l) => /Unrevealed|non révél|^Desecrated (Prefix|Suffix)$/i.test(l)));
+      // English, French and German wording of the "not revealed yet" marker.
+      const hidden = item.mods.find(
+        (m) =>
+          isDesecrated(m) &&
+          m.lines.some((l) =>
+            /Unrevealed|non révél|Verhüllt|^Desecrated (Prefix|Suffix)$|^Entweiht\w*\s+(Präfix|Suffix)/i.test(l),
+          ),
+      );
       if (hidden && pool) {
-        const prefix = hidden.kind ? hidden.kind === "prefix" : hidden.lines.some((l) => /prefix|préfixe/i.test(l));
+        const prefix = hidden.kind ? hidden.kind === "prefix" : hidden.lines.some((l) => /prefix|préfixe|präfix/i.test(l));
         return {
           prefixes: prefix ? pool.prefixes : null,
           suffixes: prefix ? null : pool.suffixes,

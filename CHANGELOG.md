@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- German client: a desecrated or not-yet-revealed modifier is read, so the Well of Souls shows what it can offer for a German item.
+
 ## 0.4.1
 
 - Upstream update: the latest LazyPoe2 features (compare with my gear, customizable sections, allocated passives, Well of Souls options on screen, the security work on the windows and the content), with the mod data of PoE2 1.0.0.5.3.

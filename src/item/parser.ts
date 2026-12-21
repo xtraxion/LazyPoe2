@@ -171,10 +171,12 @@ function germanModHeader(line: string): RegExpExecArray | null {
   const kind = /Präfix/i.test(body) ? "Prefix" : /Suffix/i.test(body) ? "Suffix"
     : /Implizit/i.test(body) ? "Implicit" : /Einzigartig/i.test(body) ? "Unique" : undefined;
   if (!kind) return null;
+  // The qualifier can sit before the modifier type or after the dash, depending on the client.
+  const text = `${body} ${tags ?? ""}`;
   const qualifier = [
-    /Brüchig/i.test(body) ? "Fractured" : "",
-    /Entweiht/i.test(body) ? "Desecrated" : "",
-    /Angefertigt/i.test(body) ? "Crafted" : "",
+    /Brüchig/i.test(text) ? "Fractured" : "",
+    /Entweiht/i.test(text) ? "Desecrated" : "",
+    /Angefertigt/i.test(text) ? "Crafted" : "",
   ].filter(Boolean).join(" ") || undefined;
   const name = /["„«]\s*([^"“»]+?)\s*["“»]/.exec(body)?.[1];
   const tier = /(?:Level|Stufe|Rang)\s*:\s*(\d+)/i.exec(body)?.[1];
@@ -330,7 +332,7 @@ export interface AffixSlots {
 
 /** True for a Desecrated modifier, revealed or not. */
 export const isDesecrated = (mod: ParsedMod) =>
-  !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél/i.test(l));
+  !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél|Verhüllt|Entweiht/i.test(l));
 
 /**
  * Flasks and charms are Normal or Magic only. Tablets too: only an Atlas passive
