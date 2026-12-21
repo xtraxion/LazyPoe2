@@ -3,6 +3,8 @@
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
 import { latestSearch } from "../item/latest-search";
+import { instantBuyoutFromSearch } from "../item/listing-sale-type";
+import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
 import { listingItem, type ListingItem } from "../item/listing-item";
 import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
@@ -17,6 +19,7 @@ import {
   DEFAULT_TRADE_OPTIONS,
   presetPicks,
   SALE_TYPES,
+  UNKNOWN_BASE,
   tradeQuery,
   tradeRows,
   tradeUrl,
@@ -63,7 +66,7 @@ function scoreStyle(l: { item?: ListingItem }) {
   const v = verdictOf(l);
   return v ? { "--verdict": v.color } : {};
 }
-const emit = defineEmits<{ back: []; layout: []; frame: [colours: { grade?: string; score?: string }] }>();
+const emit = defineEmits<{ back: []; layout: []; frame: [colours: { grade?: string; score?: string } | null] }>();
 
 // This item's own gear score and verdict, and its colours for the title bar or border, as in the
 // item view.
@@ -74,13 +77,19 @@ watch(
   (colours) => emit("frame", colours),
   { immediate: true, deep: true },
 );
-onUnmounted(() => emit("frame", {}));
+onUnmounted(() => emit("frame", null));
 
 const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.options }));
 const found = computed(() => tradeRows(props.item, modData));
 const sameBase = ref(opts.value.sameBase);
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
+const useItemLevel = ref(false);
+const itemLevelInput = ref(String(props.item.itemLevel ?? ""));
+const minimumItemLevel = computed(() => {
+  const n = Number(itemLevelInput.value);
+  return useItemLevel.value && Number.isInteger(n) && n >= 1 && n <= 100 ? n : undefined;
+});
 /** The level searched: the item's at first, changed by the user. */
 const levelLimit = ref(props.item.requiredLevel ?? 1);
 function setLevelLimit(text: string) {
@@ -103,6 +112,8 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
+    useItemLevel.value = false;
+    itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
@@ -192,13 +203,30 @@ function tickAll(on: boolean) {
 
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
+const priceCurrency=ref("");
+const excludedCurrencies=ref<string[]>([]);
+/** The list of currencies to hide, unfolded. */
+const excluding = ref(false);
+function toggleExclusions() {
+  excluding.value = !excluding.value;
+  nextTick(() => emit("layout"));
+}
+const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
+/** An item whose base and kind are unknown: says so, and no search is sent. */
+function refused(): boolean {
+  if (found.value.searchable) return false;
+  priceError.value = t(UNKNOWN_BASE);
+  nextTick(() => emit("layout"));
+  return true;
+}
 /** Opens the search on the trade site, in the browser. */
 async function search() {
+  if (refused()) return;
   const query = currentQuery();
   debugLog(`price check search in ${props.league}: ${JSON.stringify(query)}`);
   await openUrl(tradeUrl(query, props.league));
@@ -213,7 +241,7 @@ interface Listing {
   /** Full account name ("Name#1234"), for the trade site's seller filter. */
   account: string;
   /** Instant Buyout (the trade site's "Travel to Hideout"). */
-  instant: boolean;
+  instant?: boolean;
   hideoutToken?: string;
   indexed: string;
   ilvl?: number;
@@ -221,7 +249,7 @@ interface Listing {
   /** The listed item, from the same fetch answer. */
   item?: ListingItem;
 }
-type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string };
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number };
 const results = ref<SearchResults | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
 const loggedIn = ref(false);
@@ -243,29 +271,35 @@ function toggleItem(l: Listing) {
 const loading = ref(false);
 const priceError = ref("");
 /** The ticks changed since the prices were searched. */
-const stale = computed(() => !!results.value && results.value.query !== JSON.stringify(currentQuery()));
+const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(currentQuery()) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
 
+/** The currency choices changed since then: the line under them says what to press. */
+const currencyStale = computed(() => !!results.value && (results.value.currency !== priceCurrency.value || results.value.exclusions.join() !== excludedCurrencies.value.join()));
 
 async function fetchMore() {
   const r = results.value;
   if (!r) return;
   const next = r.ids.slice(r.fetched, r.fetched + 10);
-  r.fetched += next.length;
   if (!next.length) return;
   loading.value = true;
   try {
     const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
     // Another item's search started meanwhile: this reply is no longer wanted.
     if (results.value !== r) return;
+    r.fetched += next.length;
+    const candidates=raw.filter(x=>x && !isOwn(x.listing?.account?.name??""));
+    r.unpriced+=candidates.filter(x=>!hasListingPrice(x)).length;
+    const filtered=filterListingCurrencies(candidates.filter(hasListingPrice),r.exclusions,x=>x.listing.price.currency);
+    r.currencyHidden+=filtered.hidden;
     r.listings.push(
-      ...raw.filter((x) => x && !isOwn(x.listing?.account?.name ?? "")).map((x) => ({
+      ...filtered.kept.map((x) => ({
         id: x.id,
-        amount: x.listing?.price?.amount ?? 0,
-        currency: x.listing?.price?.currency ?? "",
+        amount: x.listing.price.amount,
+        currency: x.listing.price.currency,
         seller: (x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
         account: x.listing?.account?.name ?? "",
-        // Instant Buyout listings have no whisper: the trade site offers Travel to Hideout instead.
-        instant: !x.listing?.whisper,
+        // Use the immutable context of this result set, not message presence or live settings.
+        instant: instantBuyoutFromSearch(r.query),
         // Only with the user's login: the ticket the trade site's Travel to Hideout button sends.
         hideoutToken: x.listing?.hideout_token,
         indexed: x.listing?.indexed ?? "",
@@ -285,27 +319,29 @@ async function fetchMore() {
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
 const runSearch = latestSearch();
 async function searchPrices() {
+  if (refused()) return;
   const query = currentQuery();
+  const currency = priceCurrency.value;
+  const exclusions=[...excludedCurrencies.value];
   await runSearch(
     () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
     async (r) => {
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0 };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
-    // Your own listings are left out: one more request when they took room (3 at most).
-    for (let i = 0; i < 3 && results.value === res && res.listings.length < wanted && res.fetched < res.ids.length && !priceError.value; i++) {
-      await fetchMore();
-    }
-    res.listings.splice(wanted);
+    // Own/excluded listings may take room; reuse the existing three-batch ceiling.
+    await fetchBoundedBatches(()=>results.value===res && res.listings.length<wanted && res.fetched<res.ids.length && !priceError.value,fetchMore);
+    if (results.value === res) res.listings.splice(wanted);
     },
     { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
   );
   nextTick(() => emit("layout"));
 }
 // Each new item: its prices searched once, right away (two requests).
-watch(found, () => {
+onUnmounted(() => { runSearch.invalidate(); results.value = null; });
+watch([found, () => props.league], () => {
   results.value = null;
   searchPrices();
 }, { immediate: true });
@@ -314,7 +350,7 @@ watch(found, () => {
 /** Travel to the seller's hideout, as the trade site's button (one click, one request). */
 async function travel(l: Listing) {
   if (!loggedIn.value || !l.hideoutToken) {
-    priceError.value = t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
+    priceError.value = loggedIn.value ? "This listing has no travel ticket. Open it on the official trade site." : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
     nextTick(() => emit("layout"));
     return;
   }
@@ -362,7 +398,7 @@ function openListing(l: Listing) {
       <button class="all" @click="tickAll(true)">{{ t("Tick all") }}</button>
       <button @click="tickAll(false)">{{ t("Untick all") }}</button>
     </div>
-    <label v-if="!found.unique && found.category" class="check base">
+    <label v-if="!found.unique && found.category && found.resolved" class="check base">
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: found.base }) }}
     </label>
@@ -375,6 +411,13 @@ function openListing(l: Listing) {
         <option value="rare">{{ t("Rare") }}</option>
       </select>
     </label>
+    <label v-if="!item.gem" class="check base">
+      <input v-model="useItemLevel" type="checkbox" />
+      {{ t("Item level minimum") }}
+      <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" :aria-label="t('Item level minimum')" @click.stop />
+    </label>
+    <p v-if="!item.gem && preset === 'base'" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
+    <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
       {{ t("Requires level") }}
@@ -451,6 +494,29 @@ function openListing(l: Listing) {
 
     <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
+    <!-- Always in sight: the currency asked for; the less used exclusions behind their button. -->
+    <section class="payment">
+      <div class="payment-row">
+      <label class="check">
+        {{ t("Payment currency") }}
+        <select v-model="priceCurrency" class="rarity">
+          <option value="">{{ t("Any currency") }}</option>
+          <option v-for="id in SEARCH_PRICE_CURRENCIES" :key="id" :value="id">{{ id === "exalted_divine" ? t("Exalted or Divine") : currencyName(id) }}</option>
+        </select>
+      </label>
+      <button type="button" :class="{ active: excludedCurrencies.length }" :aria-expanded="excluding" aria-controls="payment-exclusions" @click="toggleExclusions">
+        {{ excluding ? "▾" : "▸" }} {{ t("Hide currencies") }}<template v-if="excludedCurrencies.length"> ({{ excludedCurrencies.length }})</template>
+      </button>
+      </div>
+      <p class="payment-help" :class="{ pending: currencyStale }">{{ t("Show only listings sold for the currency you choose. Press Search prices to apply a change.") }}</p>
+      <div v-if="excluding" id="payment-exclusions" class="exclusions">
+        <p class="payment-help">{{ t("Tick the currencies to hide from the prices shown here:") }}</p>
+        <div class="choices">
+          <label v-for="id in exclusionChoices" :key="id" class="check"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
+        </div>
+        <p class="payment-help">{{ t("Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.") }}</p>
+      </div>
+    </section>
     <footer class="actions">
       <button class="primary" :disabled="loading" @click="searchPrices">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
@@ -464,6 +530,8 @@ function openListing(l: Listing) {
       <template v-if="results">
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
+          <span v-if="results.unpriced"> · {{ t("{n} fetched listings had no usable price and were omitted.", { n: results.unpriced }) }}</span>
+          <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
         <table v-if="results.listings.length">
@@ -495,7 +563,7 @@ function openListing(l: Listing) {
               <button
                 v-else-if="l.instant"
                 class="hideout"
-                :class="{ off: !loggedIn }"
+                :class="{ off: !loggedIn || !l.hideoutToken }"
                 :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
                 @click="travel(l)"
               >
@@ -504,7 +572,7 @@ function openListing(l: Listing) {
                 </svg>
               </button>
               <button
-                :title="t(l.instant ? 'Open on the trade site, to see the item or travel to the seller\'s hideout' : 'Open on the trade site, to see the item and whisper the seller')"
+                :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
                 @click="openListing(l)"
               >
                 ↗
@@ -597,6 +665,17 @@ function openListing(l: Listing) {
 }
 .slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
 .counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
+.payment { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid #3a342a; }
+.payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.payment-row .check { color: #e8e2d0; }
+.payment button {
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.85em;
+}
+.payment button:hover, .payment button:focus-visible { border-color: #d8b36a; }
+.payment button.active { border-color: #2fd6a6; color: #2fd6a6; }
+.payment-help { margin: 0.25rem 0 0; color: #a59d8a; font-size: 0.8em; line-height: 1.35; }
+.payment-help.pending { color: #d8b36a; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.2rem 0.6rem; margin: 0.3rem 0; }
 .unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 .actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }

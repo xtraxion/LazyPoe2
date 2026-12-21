@@ -65,8 +65,18 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
         copy.trade.account = String::new();
         copy.supporter = None;
     }
-    backup.settings = Some(serde_json::to_value(&copy).map_err(|e| e.to_string())?);
+    backup.settings = Some(exported_settings(&copy)?);
     Ok(backup)
+}
+
+/// The settings as written to a file. The notepad and its screen notes (titles, lists, styles) are
+/// user text local to this device, left out even when exporting every setting.
+fn exported_settings(settings: &Settings) -> Result<serde_json::Value, String> {
+    let mut value = serde_json::to_value(settings).map_err(|e| e.to_string())?;
+    let object = value.as_object_mut().ok_or("settings are not an object")?;
+    object.remove("notepad");
+    object.remove("noteDetails");
+    Ok(value)
 }
 
 /// The settings once a backup is applied over `current`.
@@ -87,6 +97,8 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     }
     let value = backup.settings.clone().ok_or("This file holds no settings.")?;
     let mut next: Settings = serde_json::from_value(value).map_err(|_| "This file's settings can't be read.".to_string())?;
+    next.notepad = current.notepad.clone();
+    next.note_details = current.note_details.clone();
     next.last_update_check = current.last_update_check;
     next.last_seen_version = current.last_seen_version.clone();
     // Left out of the file: keep this computer's own.
@@ -182,20 +194,57 @@ pub fn import_apply(app: AppHandle, apply: bool) -> Result<(), String> {
     if !apply {
         return Ok(());
     }
-    settings::update(&app, |s| {
+    settings::update_with_write(&app, |s| {
         *s = merged(s, &backup)?;
         Ok(())
+    }, |next| {
+        let Some(id) = login_to_apply(&backup) else { return settings::persist(&app, next); };
+        let previous = crate::trade_session::get(&app);
+        import_transaction(
+            || crate::trade_session::store(&app, Some(id.to_string())),
+            || settings::persist(&app, next),
+            || crate::trade_session::store(&app, previous),
+        )
     })?;
-    if let Some(id) = login_to_apply(&backup) {
-        crate::trade_session::store(&app, Some(id.to_string()))?;
-    }
     crate::log::line(format!("Settings imported ({}).", backup.kind));
+    Ok(())
+}
+
+fn import_transaction(session: impl FnOnce() -> Result<(), String>, settings: impl FnOnce() -> Result<(), String>, rollback: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    session()?;
+    if let Err(error) = settings() {
+        return match rollback() {
+            Ok(()) => Err(error),
+            Err(_) => Err("Import failed and the previous login could not be restored. Check your saved login in Options.".into()),
+        };
+    }
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn import_failure_order_and_rollback() {
+        use std::cell::RefCell;
+        for (session_fails, settings_fails, rollback_fails, expected) in [
+            (true, false, false, vec!["session"]),
+            (false, true, false, vec!["session", "settings", "rollback"]),
+            (false, true, true, vec!["session", "settings", "rollback"]),
+            (false, false, false, vec!["session", "settings"]),
+        ] {
+            let calls = RefCell::new(Vec::new());
+            let result = import_transaction(
+                || { calls.borrow_mut().push("session"); if session_fails { Err("session failed".into()) } else { Ok(()) } },
+                || { calls.borrow_mut().push("settings"); if settings_fails { Err("settings failed".into()) } else { Ok(()) } },
+                || { calls.borrow_mut().push("rollback"); if rollback_fails { Err("synthetic failure".into()) } else { Ok(()) } },
+            );
+            assert_eq!(*calls.borrow(), expected);
+            assert_eq!(result.is_err(), session_fails || settings_fails);
+            if rollback_fails { assert!(result.unwrap_err().contains("could not be restored")); }
+        }
+    }
 
     fn profile(name: &str) -> MapProfile {
         MapProfile { name: name.into(), ..Default::default() }
@@ -222,6 +271,26 @@ mod tests {
         assert_eq!(next.language, "fr");
         assert_eq!(next.trade.account, "Me#1234");
         assert_eq!(next.last_seen_version, "0.3.12");
+    }
+
+    #[test]
+    fn exports_leave_out_note_titles_and_content() {
+        let note = crate::note_overlay::NoteDetails { title: "Secret route".into(), show_title: true, ..Default::default() };
+        let settings = Settings { notepad: vec!["private text".into()], note_details: vec![note], ..Default::default() };
+        let value = exported_settings(&settings).unwrap();
+        let json = value.to_string();
+        assert!(!json.contains("Secret route") && !json.contains("private text"));
+        assert!(value.get("noteDetails").is_none() && value.get("notepad").is_none());
+    }
+
+    #[test]
+    fn importing_settings_never_replaces_local_notepad() {
+        let current = Settings { notepad: vec!["  local ".into()], note_details: vec![Default::default()], ..Default::default() };
+        let foreign = Settings { notepad: vec!["foreign".into()], ..Default::default() };
+        let backup = Backup { kind: "all".into(), settings: Some(serde_json::to_value(foreign).unwrap()), ..Default::default() };
+        let next = merged(&current, &backup).unwrap();
+        assert_eq!(next.notepad, current.notepad);
+        assert_eq!(next.note_details, current.note_details);
     }
 
     #[test]

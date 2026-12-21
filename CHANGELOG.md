@@ -1,21 +1,58 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- German client: a desecrated or not-yet-revealed modifier is read, so the Well of Souls shows what it can offer for a German item.
+- Upstream update: the latest LazyPoe2 features (Wealth with currency surveys and divines per hour, the Notepad, screen notes, the Amethyst and gold theme, relics and gems in the price check, crafting previews, the Spanish game client), with the mod data of PoE2 1.0.0.5.3.
+- The links of the app (repository, releases, mod data) point to the fork this build comes from.
 
 ## 0.4.1
 
-- Upstream update: the latest LazyPoe2 features (compare with my gear, customizable sections, allocated passives, Well of Souls options on screen, the security work on the windows and the content), with the mod data of PoE2 1.0.0.5.3.
+- Upstream update: compare with my gear, customizable sections, allocated passives, Well of Souls options on screen, the security work on the windows and the content.
 - German client: the resistances of a German item are added up in the comparison table, like in English and French.
 - German client: the numbers of a German line are compared like the English ones (a difference instead of an addition and a removal).
 - German client: the elemental damage of a German weapon is told apart (fire, cold, lightning), so its DPS per element is right.
 - German client: the passives an item allocates (Distorted Amulet) are read and can be searched in the price check.
-- The links of the app (repository, releases, mod data) point to the fork this build comes from.
+- German client: a desecrated or not-yet-revealed modifier is read, so the Well of Souls shows what it can offer for a German item.
+- The links of the app point to the fork this build comes from.
 
-## 0.4.0
 
-- German game client: an item copied in game is read with its German names, modifiers and values; the price check works with a German item.
+- Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.
+- Amethyst and gold is the default theme; Minimal remains available. Windows remember the selected theme from startup, and item title colors extend across the artwork.
+- Optional quit with Path of Exile 2, disabled by default, with a 10-second delay after the game closes.
+- Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.
+
+Existing contributor credits preserved: Niou7, Far0n, shoko131, NigelvanDuijvendijk, thereallordgru, mschoenbein.
+
+## 0.3.29
+
+- Wealth: manual Currency stash surveys, local history, sortable tables, totals in divines and divines per hour. Optional Send /played; no automatic game action.
+- Notepad: local notes with exact copy, editing and deletion, an optional configurable shortcut and a poe.re link. No automatic regex execution or game input.
+- Spanish interface and copied-item support, translated crafting choices and previews, and a flag language picker. Spanish has not had native-speaker review; names without an available translation may remain in English.
+- Options remember their section, scroll and filters locally. Modifier rules are easier to read. Price-check payment currency stays visible, with an optional minimum item level. Relics are supported in price checks and excluded from gear and price scores by default; magic-item searches use the base name.
+- Stale overlay callbacks are rejected. The initial window focus request was removed. The user reported stability, but a definitive cause or fix for display flashing has not been proved. Wealth returns after a manual /played command settles.
+
+Existing contributor credits preserved: Niou7, Far0n, shoko131, NigelvanDuijvendijk, thereallordgru, mschoenbein.
+
+## 0.3.28
+
+- Crafting previews for alloys, liquid emotions, quality currencies, catalysts, sockets, augments, Flux and Runeforging, with their limits. Random results are never invented. Part of these new panels is in English only for now.
+- Price check: choose the currency of the listings, or hide some currencies (Chance, for example).
+- Skill and support gems: a copied gem is searched as a gem, and a gem reward without a reliable price says so instead of showing a Rune's price.
+- The overlay closes when the game does, and can no longer come back late: this addresses the flickering or black screen.
+- Screen-read price labels go away when the page changes or the game loses focus. Reading again by itself is removed: press the shortcut for each read.
+- The main window closes when you click outside it or return to the game, and stays out of the taskbar (the notification-area icon remains).
+- Currency exchange: the offers returned are sorted by their real unit cost.
+- Instant Buyout listings are recognised correctly.
+- A missing price no longer counts as zero or hides the total, and prices from another league are no longer kept.
+- Discontinued omens are no longer offered for new crafts.
+- A setting that can't be saved shows an error.
+- A note from the developer: The Spanish version was among the priorities for this release, along with other features. But a bug introduced by a GitHub PR (the screen flickering or going black) used up all my AI credits to fix, so they are postponed. In future I may keep developing solo and stop taking PRs, unless people donate: fixing the errors other people may introduce costs too many tokens. Thank you for your understanding and your support <3
+- Un mot du développeur : La version espagnole faisait partie des priorités de cette version, tout comme d'autres fonctionnalités. Mais un bug introduit par une PR GitHub (l'écran qui clignote ou s'éteint) a consommé tous mes crédits d'IA pour le corriger : elles sont donc reportées. À l'avenir, je risque de continuer à développer en solo et de ne plus prendre de PR, sauf si des gens font des dons : corriger les erreurs que d'autres personnes peuvent introduire coûte trop de tokens. Merci pour votre compréhension et votre soutien <3
+- Thank you to Niou7, for the report about gem prices.
+- Thank you to Far0n, for the report about Instant Buyout listings.
+- Thank you to shoko131 and NigelvanDuijvendijk, for the listing currency filters.
+- Thank you to thereallordgru, for reporting the order of the exchange offers.
+- Thank you to mschoenbein, for the idea behind the price labels going away with the page.
 
 ## 0.3.27
 

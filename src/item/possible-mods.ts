@@ -29,6 +29,8 @@ export interface ModDef {
 export interface EssenceTarget {
   /** Item classes it applies to. */
   classes: string[];
+  /** Some jewel crafts differ between Ruby, Emerald and Sapphire. */
+  bases?: string[];
   text: string;
   /** null for special mods (passive skill, Mark of the Abyssal Lord…). */
   kind: AffixKind | null;
@@ -37,6 +39,7 @@ export interface EssenceTarget {
 
 export interface EssenceDef {
   name: string;
+  category?: "essence" | "alloy" | "emotion";
   /** lesser/normal/greater: Magic to Rare. perfect/corrupted: replace a mod on a Rare. */
   tier: "lesser" | "normal" | "greater" | "perfect" | "corrupted";
   effect: string;
@@ -75,13 +78,17 @@ export interface ModData {
   /** Bloodforged mods: what a Bloodmark (Bloodvial) becomes when the item is reforged. */
   bloodforged?: ModDef[];
   essences: EssenceDef[];
+  /** Relic stat key -> its trade site id ("sanctum.stat_…"): never an equipment stat's, even with the same text. */
+  tradeRelics?: Record<string, string>;
   /** Omen name -> effect. */
   omens: Record<string, string>;
   /** Item name -> icon path on the official CDN (after /gen/image/). */
   icons: Record<string, string>;
   /** French texts (French game client and interface). */
   fr?: FrenchData;
+  /** German texts (German game client). */
   de?: GermanData;
+  es?: FrenchData;
   /** Real spawn weights, from poe2db (RePoE only has 0/1). */
   weights?: ModWeights;
   /** Stat key -> official trade API stat ids, for "Search on the trade site" (see trade.ts). */
@@ -176,6 +183,11 @@ function modPool(baseName: string, data: ModData): ModDef[] {
     poolCache.set(baseName, pool);
   }
   return pool;
+}
+
+/** A relic of the Trial of the Sekhemas: its own modifiers, trade stats and no gear slot or crafting. */
+export function isRelic(item: ParsedItem, data: ModData): boolean {
+  return /^Relics?$/.test(item.itemClass) || data.bases[findBaseName(item, data) ?? ""]?.domain === "sanctum_relic";
 }
 
 /** Finds the base; magic item names wrap the base name with affix names. */

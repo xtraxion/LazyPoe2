@@ -31,6 +31,6 @@ describe("unseenNotes", () => {
       return false;
     };
     for (const [i, n] of RELEASE_NOTES.entries()) if (i) expect(newer(RELEASE_NOTES[i - 1], n)).toBe(true);
-    expect(RELEASE_NOTES[0].version).toBe("0.4.1");
+    expect(RELEASE_NOTES[0].version).toBe("0.5.0");
   });
 });

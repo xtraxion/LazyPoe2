@@ -1,9 +1,10 @@
-// Parser for the text Path of Exile 2 puts on the clipboard, in English or French.
+// Parser for the text Path of Exile 2 puts on the clipboard, in English, French or Spanish.
 // Supports the advanced copy (Ctrl+Alt+C), which annotates each modifier
 // with its affix type, name, tier and tags. A French item keeps its French texts
 // for display; french.ts then finds its English base and mod names.
 
 import { parseWeaponStats, type WeaponStats } from "./weapon";
+import kalguuran from "../data/kalguuran-skills.json";
 
 export type ModKind = "prefix" | "suffix" | "implicit" | "unique" | "other";
 
@@ -19,7 +20,7 @@ export interface ParsedMod {
   lines: string[];
 }
 
-export type GameLanguage = "en" | "fr" | "de";
+export type GameLanguage = "en" | "fr" | "es" | "de";
 
 export interface Defences {
   armour?: number;
@@ -27,11 +28,11 @@ export interface Defences {
   energyShield?: number;
 }
 
-/** Defence lines of the properties section, English or French. */
+/** Defence lines of the properties section, in the game's language. */
 const DEFENCE_LINES: [keyof Defences, RegExp][] = [
-  ["armour", /^(?:Armour|Armure|Rüstung) ?: (\d+)/],
-  ["evasion", /^(?:Evasion Rating|Score d['’][ée]vasion|[ÉE]vasion|Ausweichwert) ?: (\d+)/],
-  ["energyShield", /^(?:Energy Shield|Bouclier d['’][ée]nergie|Energieschild) ?: (\d+)/],
+  ["armour", /^(?:Armour|Armadura|Armure|Rüstung) ?: (\d+)/],
+  ["evasion", /^(?:Evasion Rating|Índice de evasión|Score d['’][ée]vasion|[ÉE]vasion|Ausweichwert) ?: (\d+)/],
+  ["energyShield", /^(?:Energy Shield|Escudo de energía|Bouclier d['’][ée]nergie|Energieschild) ?: (\d+)/],
 ];
 
 export interface ParsedItem {
@@ -53,6 +54,11 @@ export interface ParsedItem {
   /** "Requires: Level 61": the character level needed to use it. */
   requiredLevel?: number;
   quality?: number;
+  /** Catalyst category as copied, distinct from ordinary equipment quality. */
+  qualityType?: string;
+  /** Socket count only; clipboard S markers do not identify the installed augments. */
+  augmentSockets?: number;
+  gem?: { kind: "skill" | "support"; level?: number; supportSockets?: number; kalguuran?:boolean; augmentedLevel?:boolean };
   corrupted: boolean;
   /** Sanctified (Omen of Sanctification) or Mirrored: can't be modified any more. */
   sanctified?: boolean;
@@ -66,6 +72,7 @@ export interface ParsedItem {
   enchants: string[];
   /** "Grants Skill: Level 17 Withering Presence" lines (some uniques), outside the modifiers. */
   grantedSkills?: string[];
+  grantedSkillLevels?: { name: string; level: number }[];
   /** Allocated notables outside the modifiers (Distorted Amulet). Anointed ones are in `enchants`. */
   allocations?: string[];
   mods: ParsedMod[];
@@ -109,17 +116,6 @@ const LABELS: Record<GameLanguage, Labels> = {
     unidentified: "Unidentified",
     rarities: {},
   },
-  fr: {
-    itemClass: /^Classe d['’]objet ?: (.+)$/,
-    rarity: /^Raret[ée] ?: (.+)$/,
-    itemLevel: /^Niveau de l['’]objet ?: (\d+)/,
-    quality: /^Qualit[ée] ?: \+(\d+)%/,
-    corrupted: "Corrompu",
-    sanctified: "Sanctifié",
-    mirrored: "Reflété",
-    unidentified: "Non identifié",
-    rarities: { Normal: "Normal", Magique: "Magic", Rare: "Rare", Unique: "Unique" },
-  },
   de: {
     itemClass: /^Gegenstandsklasse: (.+)$/,
     rarity: /^Seltenheit: (.+)$/,
@@ -131,39 +127,59 @@ const LABELS: Record<GameLanguage, Labels> = {
     unidentified: "Nicht identifiziert",
     rarities: { Normal: "Normal", Magisch: "Magic", Selten: "Rare", Einzigartig: "Unique", Währung: "Currency", Gemme: "Gem" },
   },
+  es: {
+    itemClass: /^Clase de objeto: (.+)$/, rarity: /^Rareza: (.+)$/,
+    itemLevel: /^Nivel de objeto: (\d+)/, quality: /^Calidad: \+(\d+)%/,
+    corrupted: "Corrupto", sanctified: "Santificado", mirrored: "Reflejado", unidentified: "Sin identificar",
+    rarities: { Normal: "Normal", Mágico: "Magic", Raro: "Rare", Único: "Unique" },
+  },
+  fr: {
+    itemClass: /^Classe d['’]objet ?: (.+)$/,
+    rarity: /^Raret[ée] ?: (.+)$/,
+    itemLevel: /^Niveau de l['’]objet ?: (\d+)/,
+    quality: /^Qualit[ée] ?: \+(\d+)%/,
+    corrupted: "Corrompu",
+    sanctified: "Sanctifié",
+    mirrored: "Reflété",
+    unidentified: "Non identifié",
+    rarities: { Normal: "Normal", Magique: "Magic", Rare: "Rare", Unique: "Unique" },
+  },
 };
 
 /**
- * French modifier header, e.g. { Préfixe : « Name » (Palier : 7) — Vie }. Read loosely
+ * Localized modifier header, e.g. { Préfixe : « Name » (Palier : 7) — Vie }. Read loosely
  * (words in any order), since the exact layout varies with the qualifiers.
  */
-function frenchModHeader(line: string): RegExpExecArray | null {
+function localizedModHeader(line: string): RegExpExecArray | null {
   const outer = /^\{ (.+) \}$/.exec(line);
   if (!outer) return null;
   const [body, tags] = outer[1].split(" — ");
-  const kind = /pr[ée]fixe/i.test(body)
+  const kind = /pr[ée]fixe|prefijo/i.test(body)
     ? "Prefix"
-    : /suffixe/i.test(body)
+    : /suffixe|sufijo/i.test(body)
       ? "Suffix"
-      : /implicite/i.test(body)
+      : /implicite|implícito/i.test(body)
         ? "Implicit"
-        : /unique/i.test(body)
+        : /unique|único/i.test(body)
           ? "Unique"
           : undefined;
   if (!kind) return null;
   const qualifiers = [
-    /fissur[ée]/i.test(body) ? "Fractured" : "",
-    /profan[ée]/i.test(body) ? "Desecrated" : "",
-    /artisanat/i.test(body) ? "Crafted" : "",
+    /fissur[ée]|fracturado/i.test(body) ? "Fractured" : "",
+    /profan[ée]|profanado/i.test(body) ? "Desecrated" : "",
+    /artisanat|fabricación/i.test(body) ? "Crafted" : "",
   ].filter(Boolean);
   const name = /[«"]\s*([^»"]+?)\s*[»"]/.exec(body)?.[1];
-  const tier = /(?:Palier|Rang) ?: ?(\d+)/.exec(body)?.[1];
+  const tier = /(?:Palier|Rang|Grado) ?: ?(\d+)/.exec(body)?.[1];
   const match = [line, qualifiers.join(" ") || undefined, kind, name, tier, tags] as unknown as RegExpExecArray;
   return match;
 }
 
-// German advanced-copy header. Both Level and Stufe occur in community fixtures;
-// the live client may use either depending on game version.
+/**
+ * German advanced-copy header, e.g. { Präfix-Modifikator "Name" (Level: 5) — Schaden }.
+ * The German client writes its own words ("Präfix-Modifikator"), so it needs its own reader.
+ * Both Level and Stufe occur, depending on the game version.
+ */
 function germanModHeader(line: string): RegExpExecArray | null {
   const outer = /^\{\s*(.*?)\s*\}$/.exec(line);
   if (!outer) return null;
@@ -198,11 +214,12 @@ export function parseItem(text: string): ParsedItem | null {
   sections.push(current);
 
   const header = sections[0] ?? [];
-  const language = (Object.keys(LABELS) as GameLanguage[]).find((lang) => header.some((l) => LABELS[lang].itemClass.test(l)));
+  const language = (Object.keys(LABELS) as GameLanguage[]).find((lang) => header.some((l) => LABELS[lang].itemClass.test(l))) ??
+    (header.includes("Rarity: Gem") && sections.some(s=>s.some(l=>l.startsWith("Place one or more Skill Gems into this Meta Gem"))) ? "en" : undefined);
   if (!language) return null;
   const labels = LABELS[language];
   const find = (re: RegExp) => header.map((l) => re.exec(l)?.[1]).find(Boolean)?.trim();
-  const itemClass = find(labels.itemClass);
+  const itemClass = find(labels.itemClass) ?? (header.includes("Rarity: Gem") ? "Skill Gems" : undefined);
   const rarityText = find(labels.rarity);
   if (!itemClass || !rarityText) return null;
   const rarity = labels.rarities[rarityText] ?? rarityText;
@@ -222,6 +239,8 @@ export function parseItem(text: string): ParsedItem | null {
     enchants: [],
     mods: [],
   };
+  if(["Skill Gems","Support Gems"].includes(itemClass)) item.gem={kind:itemClass==="Support Gems"?"support":"skill"};
+  if(item.gem?.kind==="skill" && kalguuran.skills.includes(item.baseType)) item.gem.kalguuran=true;
 
   for (const section of sections.slice(1)) {
     parseSection(section, item, labels);
@@ -242,32 +261,43 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   if (section.length === 0) return;
 
   for (const line of section) {
+    if(item.gem){
+      const level=/^(?:Level|Niveau|Nivel|Stufe)\s*:\s*(\d+)/.exec(line);
+      if(level) { item.gem.level=Number(level[1]); if(/\(augmented\)/.test(line))item.gem.augmentedLevel=true; }
+      const support=/^(?:Sockets|Engarces|Ch[âa]sses|Fassungen)\s*:\s*((?:G\s*)+)$/.exec(line);
+      if(support) item.gem.supportSockets=(support[1].match(/G/g)??[]).length;
+    }
     const itemLevel = labels.itemLevel.exec(line);
     if (itemLevel) item.itemLevel = Number(itemLevel[1]);
     // "Requires: Level 61, 42 Dex" (French: "Nécessite : Niveau 61"), or a "Requirements:"
     // section with a "Level: 61" line.
     const required =
-      /^(?:Requires|Requirements|N[ée]cessite|Requiert|Pr[ée]requis|Erfordert|Anforderungen)\s*:?\s*(?:Level|Niveau|Stufe)\s*:?\s*(\d+)/i.exec(line) ??
-      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite|Anforderungen)/i.test(section[0]) ? /^(?:Level|Niveau|Stufe)\s*:\s*(\d+)/i.exec(line) : null);
+      /^(?:Requires|Requirements|Requiere|N[ée]cessite|Requiert|Pr[ée]requis|Erfordert|Anforderungen)\s*:?\s*(?:Level|Niveau|Nivel|Stufe)\s*:?\s*(\d+)/i.exec(line) ??
+      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite|Anforderungen)/i.test(section[0]) ? /^(?:Level|Niveau|Nivel|Stufe)\s*:?\s*(\d+)/i.exec(line) : null);
     if (required) item.requiredLevel = Number(required[1]);
-    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile|Stapelgröße)\s*:\s*([\d\s., ]+)\//.exec(line);
+    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile|Stapelgröße)\s*:?\s*([\d\s., ]+)\//.exec(line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
+    const catalyst = /^(?:Quality|Qualit[ée])\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
+    if (catalyst) { item.qualityType = catalyst[1]; item.quality = Number(catalyst[2]); }
+    const sockets = /^(?:Sockets|Engarces|Ch[âa]sses|Fassungen)\s*:\s*(.*?)\s*$/.exec(line);
+    if (sockets && /^(?:S\s*)*$/.test(sockets[1])) item.augmentSockets = (sockets[1].match(/S/g) ?? []).length;
     if (line === labels.corrupted) item.corrupted = true;
     if (line === labels.sanctified) item.sanctified = true;
     if (line === labels.mirrored) item.mirrored = true;
     if (line === labels.unidentified || line.startsWith(`${labels.unidentified} (`)) {
       item.unidentified = true;
-      const tier = /\((?:Tier|Palier|Rang|Level|Stufe) ?:? ?(\d+)\)$/.exec(line);
+      const tier = /\((?:Tier|Palier|Rang|Grado|Level|Stufe) ?:? ?(\d+)\)$/.exec(line);
       if (tier) item.unidentifiedTier = Number(tier[1]);
     }
   }
 
   const headerOf = (l: string) =>
-    item.language === "fr" ? frenchModHeader(l) : item.language === "de" ? germanModHeader(l) : MOD_HEADER.exec(l);
+    item.language === "de" ? germanModHeader(l) : item.language !== "en" ? localizedModHeader(l) : MOD_HEADER.exec(l);
   // Lines under a modifier header belong to that modifier: only the ones before it are read here.
   const firstHeader = section.findIndex((l) => headerOf(l));
+  // The German client writes "Weist zu: <name>" where the English one writes "Allocates <name>".
   const loose = (firstHeader < 0 ? section : section.slice(0, firstHeader)).filter((l) => /^(?:Allocates|Weist) .+/.test(l));
   const anointed = loose.filter((l) => l.endsWith(" (enchant)"));
   item.enchants.push(...anointed.map((l) => stripSuffix(l, " (enchant)")));
@@ -281,8 +311,12 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   }
 
   // Sections without modifier headers: granted skills, runes, enchants, or plain (simple copy) mods.
-  const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence|Gewährt Fertigkeit)\s*:/.test(l));
+  const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence|Confiere la habilidad|Gewährt Fertigkeit)\s*:/.test(l));
   if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
+  for(const line of skills){
+    const skill=/^(?:Grants Skill|Confère la compétence|Confiere la habilidad|Gewährt Fertigkeit)\s*:\s*(?:Level|Niveau|Nivel|Stufe)\s+(\d+)\s+(.+)$/.exec(line);
+    if(skill) (item.grantedSkillLevels??=[]).push({name:skill[2],level:Number(skill[1])});
+  }
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));
   } else if (section.every((l) => l.endsWith(" (enchant)"))) {
@@ -332,14 +366,15 @@ export interface AffixSlots {
 
 /** True for a Desecrated modifier, revealed or not. */
 export const isDesecrated = (mod: ParsedMod) =>
-  !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél|Verhüllt|Entweiht/i.test(l));
+  !!mod.qualifier?.includes("Desecrated") ||
+  mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél|Verhüllt|Entweiht/i.test(l));
 
 /**
- * Flasks and charms are Normal or Magic only. Tablets too: only an Atlas passive
+ * Flasks, charms and relics are Normal or Magic only. Tablets too: only an Atlas passive
  * ("Your Tablets may be upgraded to Rare") can make one Rare, no currency can.
  */
 export function canBeRare(item: ParsedItem): boolean {
-  return !/\b(Flasks?|Charms?|Tablets?)$/.test(item.itemClass);
+  return !/\b(Flasks?|Charms?|Tablets?|Relics?)$/.test(item.itemClass);
 }
 
 /** Maximum number of prefixes/suffixes for an item, per crafting rules. */

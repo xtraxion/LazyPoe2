@@ -77,6 +77,10 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
+  theme: "minimal" | "amethyst";
+  themeMigrated: boolean;
+  notepad: string[];
+  noteDetails: import("./note-details").NoteDetails[];
   shortcuts: {
     modCheck: Binding;
     modCheckSticky: Binding;
@@ -94,6 +98,7 @@ export interface Settings {
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
     showWindow: Binding;
+    notepad: Binding;
   };
   /** A second key for each shortcut ("Alternate"); code "" = none (the default). */
   altShortcuts: Settings["shortcuts"];
@@ -124,7 +129,7 @@ export interface Settings {
     strikeRemoved: boolean;
   };
   /** Interface language. */
-  language: "auto" | "en" | "fr";
+  language: "auto" | "en" | "fr" | "es";
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
@@ -151,6 +156,7 @@ export interface Settings {
     /** Weapon sets in my gear: only the set in use counts ("swap", the default), or both. */
     /** Tablets added once to the lists of types left out (kept as read; set by the app). */
     tabletsLeftOut?: boolean;
+    relicsLeftOut?: boolean;
     weaponSets?: "swap" | "both";
     /** The weapon set in use, in "swap" mode. */
     activeSet?: 1 | 2;
@@ -178,6 +184,8 @@ export interface Settings {
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
   chatCommands: boolean;
+  /** Wealth's "Send /played" button: the same warning, its own switch. */
+  playedCommand: boolean;
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */
@@ -185,6 +193,8 @@ export interface Settings {
   optionsHidden?: string[];
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
+  /** Quit LazyPoe2 once Path of Exile 2, seen running this session, has stayed closed for 10 s. */
+  quitWithGame: boolean;
   /** Last update check, in seconds since 1970. */
   lastUpdateCheck: number;
   /** Donor name and code (hides the donate button). */

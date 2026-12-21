@@ -4,6 +4,7 @@
 export interface Text {
   en: string;
   fr: string;
+  es?: string;
 }
 
 export interface ReleaseNotes {
@@ -17,7 +18,37 @@ export interface ReleaseNotes {
 }
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
-  {
+{
+  "version": "0.5.0",
+  "kind": "features",
+  "title": {
+    "en": "Wealth, screen notes and German client",
+    "fr": "Wealth, notes à l’écran et client allemand",
+    "es": "Wealth, notas en pantalla y cliente alemán"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Upstream update: Wealth (currency surveys, local history, divines per hour), the Notepad, screen notes with their own window, the Amethyst and gold theme, relics and gems in the price check, crafting previews, and the Spanish game client.",
+          "fr": "Mise à jour amont : Wealth (relevés de devises, historique local, divines par heure), le Bloc-notes, les notes à l’écran avec leur propre fenêtre, le thème Améthyste et or, les reliques et les gemmes dans la recherche de prix, les aperçus de fabrication et le client espagnol.",
+          "es": "Actualización de upstream: Wealth (consultas de divisas, historial local, divinas por hora), el Bloc de notas, notas en pantalla con su propia ventana, el tema Amatista y oro, reliquias y gemas en la búsqueda de precio, vistas previas de fabricación y el cliente español."
+        },
+        {
+          "en": "German client: a desecrated or not-yet-revealed modifier is read, so the Well of Souls shows what it can offer for a German item.",
+          "fr": "Client allemand : un modificateur profané ou non révélé est lu, si bien que le Puits des âmes montre ce qu’il peut offrir pour un objet allemand.",
+          "es": "Cliente alemán: se lee un modificador profanado o no revelado, de modo que el Pozo de las Almas muestra lo que puede ofrecer para un objeto alemán."
+        },
+        {
+          "en": "German client: the resistances, the numbers, the elemental damage and the allocated passives of a German item are read like the English ones.",
+          "fr": "Client allemand : les résistances, les nombres, les dégâts élémentaires et les passifs alloués d’un objet allemand sont lus comme ceux d’un objet anglais.",
+          "es": "Cliente alemán: las resistencias, los números, el daño elemental y los pasivas asignados de un objeto alemán se leen como los de un objeto inglés."
+        }
+      ]
+    }
+  ]
+},
+{
     version: "0.4.1",
     kind: "features",
     title: { en: "Upstream update, German client fixes", fr: "Mise à jour amont, correctifs pour le client allemand" },
@@ -62,7 +93,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.4.0",
     kind: "features",
     title: { en: "German game client support", fr: "Prise en charge du client allemand" },
@@ -82,7 +113,177 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
+  "version": "0.3.30",
+  "kind": "features",
+  "title": {
+    "en": "Screen notes and Amethyst",
+    "fr": "Notes à l’écran et Améthyste",
+    "es": "Notas en pantalla y Amatista"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.",
+          "fr": "Notes à l’écran : titres, texte, listes et tâches, styles personnalisés, déplacement et redimensionnement lorsque le menu principal a le focus ; les notes verrouillées laissent passer les clics. Double-cliquez sur une note déverrouillée pour la modifier dans le Bloc-notes.",
+          "es": "Notas en pantalla: títulos, texto, listas y tareas, estilos personalizados, movimiento y tamaño con el menú principal enfocado; las notas bloqueadas dejan pasar los clics. Haga doble clic en una nota desbloqueada para editarla en el Bloc de notas."
+        },
+        {
+          "en": "Amethyst and gold is the default theme; Minimal remains available. Windows remember the selected theme from startup, and item title colors extend across the artwork.",
+          "fr": "Améthyste et or devient le thème par défaut ; Minimal reste disponible. Les fenêtres reprennent le thème choisi dès le démarrage et les couleurs des titres couvrent toute la texture.",
+          "es": "Amatista y oro es el tema por defecto; Minimal sigue disponible. Las ventanas recuerdan el tema desde el inicio y los colores de los títulos cubren toda la textura."
+        },
+        {
+          "en": "Optional quit with Path of Exile 2, disabled by default, with a 10-second delay after the game closes.",
+          "fr": "Fermeture facultative avec Path of Exile 2, désactivée par défaut, avec un délai de 10 secondes après la fermeture du jeu.",
+          "es": "Cierre opcional con Path of Exile 2, desactivado por defecto, con una espera de 10 segundos tras cerrar el juego."
+        },
+        {
+          "en": "Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.",
+          "fr": "Les tiers des modificateurs du Puits des âmes restent disponibles lorsque le dernier objet vérifié était un présage ou une devise. Les nouveaux textes sont traduits en français et en espagnol.",
+          "es": "Los niveles de modificadores del Pozo de las Almas siguen disponibles si el último objeto consultado era un presagio o una divisa. Los textos nuevos están traducidos al francés y al español."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.29",
+  "kind": "features",
+  "title": {
+    "en": "Wealth, Notepad and Spanish",
+    "fr": "Wealth, bloc-notes et espagnol",
+    "es": "Wealth, bloc de notas y español"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Wealth: manual Currency stash surveys, local history, sortable tables, totals in divines and divines per hour. Optional Send /played; no automatic game action.",
+          "fr": "Wealth : relevés manuels de l’onglet de devises, historique local, tableaux triables, totaux en divines et divines par heure. Envoi /played facultatif ; aucune action automatique en jeu.",
+          "es": "Wealth: consultas manuales de la pestaña de divisas, historial local, tablas ordenables, totales en divinas y divinas por hora. Envío /played opcional; ninguna acción automática en el juego."
+        },
+        {
+          "en": "Notepad: local notes with exact copy, editing and deletion, an optional configurable shortcut and a poe.re link. No automatic regex execution or game input.",
+          "fr": "Bloc-notes : notes locales avec copie exacte, modification et suppression, raccourci facultatif configurable et lien poe.re. Aucune exécution automatique de regex ni saisie en jeu.",
+          "es": "Bloc de notas: notas locales con copia exacta, edición y eliminación, atajo opcional configurable y enlace a poe.re. Sin ejecución automática de regex ni entrada en el juego."
+        },
+        {
+          "en": "Spanish interface and copied-item support, translated crafting choices and previews, and a flag language picker. Spanish has not had native-speaker review; names without an available translation may remain in English.",
+          "fr": "Interface et objets copiés en espagnol, choix et aperçus d’artisanat traduits, et sélection de langue par drapeaux. L’espagnol n’a pas été relu par une personne native ; les noms sans traduction disponible peuvent rester en anglais.",
+          "es": "Interfaz y objetos copiados en español, opciones y vistas previas de fabricación traducidas y selector de idioma con banderas. El español no ha sido revisado por una persona nativa; los nombres sin traducción disponible pueden seguir en inglés."
+        },
+        {
+          "en": "Options remember their section, scroll and filters locally. Modifier rules are easier to read. Price-check payment currency stays visible, with an optional minimum item level. Relics are supported in price checks and excluded from gear and price scores by default; magic-item searches use the base name.",
+          "fr": "Les options mémorisent localement section, défilement et filtres. Les règles de modificateurs sont plus lisibles. La devise de paiement reste visible, avec niveau d’objet minimum facultatif. Les reliques sont reconnues pour les prix et exclues par défaut des scores ; les recherches d’objets magiques utilisent le nom de base.",
+          "es": "Las opciones recuerdan localmente la sección, el desplazamiento y los filtros. Las reglas de modificadores son más legibles. La divisa de pago queda visible, con nivel de objeto mínimo opcional. Las reliquias se admiten en consultas de precios y se excluyen de las puntuaciones por defecto; los objetos mágicos se buscan por su base."
+        },
+        {
+          "en": "Stale overlay callbacks are rejected. The initial window focus request was removed. The user reported stability, but a definitive cause or fix for display flashing has not been proved. Wealth returns after a manual /played command settles.",
+          "fr": "Les callbacks obsolètes de l’overlay sont rejetés. La demande de focus initial des fenêtres a été supprimée. L’utilisateur rapporte une stabilité observée, sans cause ni correction définitive du flash prouvée. Wealth revient après la commande /played manuelle.",
+          "es": "Se rechazan callbacks obsoletos del overlay. Se eliminó la solicitud inicial de foco de las ventanas. El usuario ha observado estabilidad, pero no se ha demostrado una causa ni una solución definitiva para los destellos. Wealth vuelve tras finalizar el comando /played manual."
+        }
+      ]
+    }
+  ]
+},
+{
+    version: "0.3.28",
+    kind: "features",
+    title: { en: "Crafting previews, currency filters, a steadier overlay", fr: "Aperçus d'artisanat, filtres de devises, un overlay plus stable" },
+    sections: [
+      {
+        heading: { en: "New", fr: "Nouveau" },
+        items: [
+          {
+            en: "Crafting previews for alloys, liquid emotions, quality currencies, catalysts, sockets, augments, Flux and Runeforging, with their limits. Random results are never invented. Part of these new panels is in English only for now.",
+            fr: "Aperçus d'artisanat pour les alliages, émotions liquides, devises de qualité, catalyseurs, châsses, augmentations, Flux et Runeforging, avec leurs limites. Les résultats aléatoires ne sont jamais inventés. Une partie de ces nouveaux panneaux est en anglais pour l'instant.",
+          },
+          {
+            en: "Price check: choose the currency of the listings, or hide some currencies (Chance, for example).",
+            fr: "Recherche de prix : choisissez la devise des annonces, ou masquez certaines devises (Chance, par exemple).",
+          },
+          {
+            en: "Skill and support gems: a copied gem is searched as a gem, and a gem reward without a reliable price says so instead of showing a Rune's price.",
+            fr: "Gemmes de compétence et de soutien : une gemme copiée est cherchée comme une gemme, et une récompense en gemme sans prix fiable l'indique au lieu d'afficher le prix d'une Rune.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Fixes", fr: "Corrections" },
+        items: [
+          {
+            en: "The overlay closes when the game does, and can no longer come back late: this addresses the flickering or black screen.",
+            fr: "L'overlay se ferme avec le jeu et ne peut plus réapparaître en retard : ceci traite le clignotement ou l'écran noir.",
+          },
+          {
+            en: "Screen-read price labels go away when the page changes or the game loses focus. Reading again by itself is removed: press the shortcut for each read.",
+            fr: "Les étiquettes de prix de la lecture d'écran disparaissent quand la page change ou que le jeu perd le focus. La relecture automatique est retirée : appuyez sur le raccourci à chaque lecture.",
+          },
+          {
+            en: "The main window closes when you click outside it or return to the game, and stays out of the taskbar (the notification-area icon remains).",
+            fr: "La fenêtre principale se ferme quand vous cliquez en dehors ou revenez au jeu, et n'apparaît plus dans la barre des tâches (l'icône de la zone de notification reste).",
+          },
+          {
+            en: "Currency exchange: the offers returned are sorted by their real unit cost.",
+            fr: "Échange de devises : les offres reçues sont triées selon leur coût unitaire réel.",
+          },
+          {
+            en: "Instant Buyout listings are recognised correctly.",
+            fr: "Les annonces en achat immédiat sont correctement reconnues.",
+          },
+          {
+            en: "A missing price no longer counts as zero or hides the total, and prices from another league are no longer kept.",
+            fr: "Un prix manquant ne compte plus pour zéro et ne masque plus le total, et les prix d'une autre ligue ne sont plus conservés.",
+          },
+          {
+            en: "Discontinued omens are no longer offered for new crafts.",
+            fr: "Les présages retirés du jeu ne sont plus proposés pour les nouveaux artisanats.",
+          },
+          {
+            en: "A setting that can't be saved shows an error.",
+            fr: "Un réglage qui ne peut pas être enregistré affiche une erreur.",
+          },
+        ],
+      },
+      {
+        heading: { en: "A note from the developer", fr: "Un mot du développeur" },
+        items: [
+          {
+            en: "The Spanish version was among the priorities for this release, along with other features. But a bug introduced by a GitHub PR (the screen flickering or going black) used up all my AI credits to fix, so they are postponed. In future I may keep developing solo and stop taking PRs, unless people donate: fixing the errors other people may introduce costs too many tokens. Thank you for your understanding and your support <3",
+            fr: "La version espagnole faisait partie des priorités de cette version, tout comme d'autres fonctionnalités. Mais un bug introduit par une PR GitHub (l'écran qui clignote ou s'éteint) a consommé tous mes crédits d'IA pour le corriger : elles sont donc reportées. À l'avenir, je risque de continuer à développer en solo et de ne plus prendre de PR, sauf si des gens font des dons : corriger les erreurs que d'autres personnes peuvent introduire coûte trop de tokens. Merci pour votre compréhension et votre soutien <3",
+          },
+        ],
+      },
+      {
+        heading: { en: "Thank you", fr: "Merci" },
+        items: [
+          {
+            en: "Niou7, for the report about gem prices.",
+            fr: "Niou7, pour le signalement sur le prix des gemmes.",
+          },
+          {
+            en: "Far0n, for the report about Instant Buyout listings.",
+            fr: "Far0n, pour le signalement sur les annonces en achat immédiat.",
+          },
+          {
+            en: "shoko131 and NigelvanDuijvendijk, for the listing currency filters.",
+            fr: "shoko131 et NigelvanDuijvendijk, pour les filtres de devises des annonces.",
+          },
+          {
+            en: "thereallordgru, for reporting the order of the exchange offers.",
+            fr: "thereallordgru, pour avoir signalé l'ordre des offres d'échange.",
+          },
+          {
+            en: "mschoenbein, for the idea behind the price labels going away with the page.",
+            fr: "mschoenbein, pour l'idée à l'origine de la disparition des étiquettes de prix avec la page.",
+          },
+        ],
+      },
+    ],
+  },
+{
     version: "0.3.27",
     kind: "features",
     title: { en: "Clearer comparisons, options your way", fr: "Des comparaisons plus claires, des options à votre goût" },
@@ -144,7 +345,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.26",
     kind: "fixes",
     title: { en: "Price check fix", fr: "Correction de la recherche de prix" },
@@ -159,7 +360,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.25",
     kind: "fixes",
     title: { en: "Safer profile imports and trade login", fr: "Import de profils et connexion au trade plus sûrs" },
@@ -186,7 +387,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.24",
     kind: "features",
     title: { en: "Well of Souls tiers on screen, omen costs, rarity filter", fr: "Tiers du Puits des âmes à l'écran, coût des omens, filtre de rareté" },
@@ -229,7 +430,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.23",
     kind: "fixes",
     title: { en: "Patch 1.0.0c: renamed reforging materials", fr: "Patch 1.0.0c : matériaux de reforge renommés" },
@@ -244,7 +445,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.22",
     kind: "fixes",
     title: { en: "Coins left out in the price check", fr: "Pièces exclues dans le price check" },
@@ -259,7 +460,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.21",
     kind: "features",
     title: { en: "Weapon sets, and fixes", fr: "Sets d'armes, et corrections" },
@@ -290,7 +491,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.20",
     kind: "features",
     title: { en: "Your total gear score, item types left out, two weapon slots", fr: "Score total, types d'objets exclus, deux emplacements d'arme" },
@@ -321,7 +522,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.19",
     kind: "features",
     title: { en: "Gear score, and compare with your own gear", fr: "Score d'équipement, et comparaison avec votre équipement" },
@@ -379,7 +580,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.18",
     kind: "features",
     title: { en: "Find the author in game", fr: "Retrouver l'auteur en jeu" },
@@ -394,7 +595,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.17",
     kind: "features",
     title: { en: "Prices that follow the page, a poe.ninja link", fr: "Des prix qui suivent la page, un lien poe.ninja" },
@@ -436,7 +637,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.16",
     kind: "features",
     title: { en: "A help page, a search in the options", fr: "Une page d'aide, une recherche dans les options" },
@@ -481,7 +682,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.15",
     kind: "features",
     title: { en: "A clearer help, better screen reads", fr: "Une aide plus claire, de meilleures lectures d'écran" },
@@ -514,7 +715,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.14",
     kind: "features",
     title: { en: "Reforging: Forgemarks and Bloodvials", fr: "Reforgeage : Forgemarks et Bloodvials" },
@@ -543,7 +744,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.13",
     kind: "features",
     title: { en: "Map check, item check and build profiles", fr: "Vérif. de carte, vérif. des objets et profils de build" },
@@ -588,7 +789,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.12",
     kind: "features",
     title: { en: "Better price checks", fr: "Des recherches de prix plus justes" },
@@ -611,7 +812,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.11",
     kind: "features",
     title: { en: "Read the screen (experimental)", fr: "Lire l'écran (expérimental)" },
@@ -642,7 +843,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.10",
     kind: "features",
     title: { en: "Clearer crafting overlay", fr: "Un overlay de craft plus clair" },
@@ -661,7 +862,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.9",
     kind: "features",
     title: { en: "See the listed items", fr: "Voir les objets en vente" },
@@ -676,7 +877,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.8",
     kind: "fixes",
     title: { en: "More accurate price check values", fr: "Des valeurs de price check plus justes" },
@@ -699,7 +900,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.7",
     kind: "features",
     title: { en: "Softer price check bars", fr: "Des barres de price check plus discrètes" },
@@ -718,7 +919,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       },
     ],
   },
-  {
+{
     version: "0.3.6",
     kind: "features",
     title: { en: "Price check is here", fr: "Le price check est arrivé" },
@@ -775,7 +976,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         ],
       },
     ],
-  },
+  }
 ];
 
 /** "0.3.6-beta.1" → [0, 3, 6]. */

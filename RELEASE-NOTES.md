@@ -1,69 +1,33 @@
-## LazyPoe2 DE 0.4.1
+## LazyPoe2 DE 0.5.0 — English
 
-**New**
-- ⬆️ **Upstream update**: the latest LazyPoe2 features are here (compare with my gear, customizable sections, allocated passives, the Well of Souls options read on screen, and the security work on the windows and the content).
+- ⬆️ **Upstream update**: the latest LazyPoe2 features are here (Wealth with currency surveys, history and divines per hour, the Notepad, screen notes with their own window, the Amethyst and gold theme, relics and gems in the price check, crafting previews, and the Spanish game client).
 - 📦 Mod data updated to PoE2 1.0.0.5.3.
-- 🇩🇪 **German client**: the resistances of a German item are added up in the comparison table, like in English and French.
-- 🇩🇪 **German client**: the numbers of a German line are compared like the English ones (18% increased damage against 10% shows the difference, not an addition and a removal).
-- 🇩🇪 **German client**: the elemental damage of a German weapon is told apart (fire, cold, lightning), so its DPS per element is right.
-- 🇩🇪 **German client**: the passives an item allocates (Distorted Amulet) are read and can be searched in the price check.
-
-**Fixes**
+- 🇩🇪 **German client**: a desecrated or not-yet-revealed modifier is read, so the Well of Souls shows what it can offer for a German item.
 - 🔗 The links of the app (repository, releases, mod data) point to the fork this build comes from.
 
----
+Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-🇫🇷 **LazyPoe2 DE 0.4.1**
+## LazyPoe2 0.3.30 — English
 
-**Nouveau**
-- ⬆️ **Mise à jour amont** : les dernières fonctionnalités de LazyPoe2 sont là (comparaison avec votre équipement, rubriques personnalisables, passifs alloués, options du Puits des Âmes lues à l'écran, et le travail sur la sécurité des fenêtres et du contenu).
-- 📦 Données de modificateurs mises à jour pour PoE2 1.0.0.5.3.
-- 🇩🇪 **Client allemand** : les résistances d'un objet allemand sont additionnées dans le tableau de comparaison, comme en anglais et en français.
-- 🇩🇪 **Client allemand** : les nombres d'une ligne allemande sont comparés comme ceux d'une ligne anglaise (18% de dégâts augmentés contre 10% montre la différence, et non un ajout et une suppression).
-- 🇩🇪 **Client allemand** : les dégâts élémentaires d'une arme allemande sont distingués (feu, froid, foudre), pour un DPS par élément juste.
-- 🇩🇪 **Client allemand** : les passifs alloués par un objet (Distorted Amulet) sont lus et peuvent être cherchés dans la recherche de prix.
+- Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.
+- Amethyst and gold is the default theme; Minimal remains available. Windows remember the selected theme from startup, and item title colors extend across the artwork.
+- Optional quit with Path of Exile 2, disabled by default, with a 10-second delay after the game closes.
+- Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.
 
-**Corrections**
-- 🔗 Les liens de l'application (dépôt, versions, données de modificateurs) pointent vers le fork dont vient cette version.
+Existing contributor credits preserved: Niou7, Far0n, shoko131, NigelvanDuijvendijk, thereallordgru, mschoenbein.
 
----
+Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-## LazyPoe2 0.3.27
+## LazyPoe2 0.3.30 — 🇫🇷 Français
 
-**New**
-- ⚖️ **Compare with my gear**: the effects gained, lost and changed are listed, and the totals show the detail of each resistance and of the elemental DPS (fire, cold, lightning).
-- ⚙️ **Options**: choose which sections are shown with "Customize sections". Hidden sections keep working.
-- 📿 **Passives** an item allocates (Distorted Amulet, anointments) are shown, and the Distorted Amulet's can be searched in the price check.
-- 📖 Hover an underlined damage type in a modifier to read what it means.
-- 🏷️ The title bar shows the version: click it to read the release notes again.
+- Notes à l’écran : titres, texte, listes et tâches, styles personnalisés, déplacement et redimensionnement lorsque le menu principal a le focus ; les notes verrouillées laissent passer les clics. Double-cliquez sur une note déverrouillée pour la modifier dans le Bloc-notes.
+- Améthyste et or devient le thème par défaut ; Minimal reste disponible. Les fenêtres reprennent le thème choisi dès le démarrage et les couleurs des titres couvrent toute la texture.
+- Fermeture facultative avec Path of Exile 2, désactivée par défaut, avec un délai de 10 secondes après la fermeture du jeu.
+- Les tiers des modificateurs du Puits des âmes restent disponibles lorsque le dernier objet vérifié était un présage ou une devise. Les nouveaux textes sont traduits en français et en espagnol.
 
-**Fixes**
-- ⌨️ Shortcuts no longer stop responding until a restart.
-- 💾 Two settings changed at almost the same time no longer overwrite each other.
-- 🔒 **Security**: each window only has the permissions it uses, and the app only loads content from the sources it needs.
+## LazyPoe2 0.3.30 — Español
 
-**Thank you**
-- Thank you to our contributor FreeBarbie for reviewing the code! Four points from this review are addressed in this version: shortcuts that could stop responding until a restart, settings that could overwrite each other, separate permissions for each window, and a content security policy.
-- A big thank you to KingDJoshy for contributing some Claude credits <3
-
-> **Windows Defender blocks the installer or the update** (`Trojan:Win32/Bearfoos!ml`)? It's a false positive of Defender's machine-learning on an installer that isn't code-signed yet: the app only reads the clipboard after your copy in game. The source is public on this page. **"Windows protected your PC"?** Click **More info → Run anyway**.
-
----
-
-🇫🇷 **LazyPoe2 0.3.27**
-
-**Nouveau**
-- ⚖️ **Comparaison avec votre équipement** : les effets gagnés, perdus et modifiés sont listés, et les totaux donnent le détail de chaque résistance et du DPS élémentaire (feu, froid, foudre).
-- ⚙️ **Options** : choisissez les rubriques affichées avec « Personnaliser les rubriques ». Les rubriques masquées restent actives.
-- 📿 **Les passifs alloués** par un objet (Distorted Amulet, onctions) sont affichés, et ceux de la Distorted Amulet peuvent être cherchés dans la recherche de prix.
-- 📖 Survolez un type de dégâts souligné dans un modificateur pour lire sa définition.
-- 🏷️ La barre de titre affiche la version : cliquez dessus pour relire les nouveautés.
-
-**Corrections**
-- ⌨️ Les raccourcis ne cessent plus de répondre jusqu'au redémarrage.
-- 💾 Deux réglages modifiés presque en même temps ne s'écrasent plus.
-- 🔒 **Sécurité** : chaque fenêtre n'a que les permissions qu'elle utilise, et l'application ne charge que du contenu des sources dont elle a besoin.
-
-**Merci**
-- Merci à notre contributeur FreeBarbie pour sa relecture du code ! Quatre points de cette relecture sont traités dans cette version : des raccourcis qui pouvaient ne plus répondre jusqu'au redémarrage, des réglages qui pouvaient s'écraser entre eux, des permissions séparées pour chaque fenêtre et une politique de sécurité du contenu.
-- Un grand merci à KingDJoshy pour avoir offert des crédits Claude <3
+- Notas en pantalla: títulos, texto, listas y tareas, estilos personalizados, movimiento y tamaño con el menú principal enfocado; las notas bloqueadas dejan pasar los clics. Haga doble clic en una nota desbloqueada para editarla en el Bloc de notas.
+- Amatista y oro es el tema por defecto; Minimal sigue disponible. Las ventanas recuerdan el tema desde el inicio y los colores de los títulos cubren toda la textura.
+- Cierre opcional con Path of Exile 2, desactivado por defecto, con una espera de 10 segundos tras cerrar el juego.
+- Los niveles de modificadores del Pozo de las Almas siguen disponibles si el último objeto consultado era un presagio o una divisa. Los textos nuevos están traducidos al francés y al español.

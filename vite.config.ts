@@ -6,7 +6,7 @@ import process from "node:process";
 import { execSync } from "node:child_process";
 const host = process.env.TAURI_DEV_HOST;
 
-/** Built from the beta branch: the app says so in its title ("LazyPoe2 - Beta"). Nothing on main. */
+/** Built from the beta branch: the app says so in its title ("LazyPoe2 - Beta 1.2.3"). Only the version on main. */
 function edition(): string {
   try {
     const branch = execSync("git rev-parse --abbrev-ref HEAD", { encoding: "utf8" }).trim();
@@ -40,8 +40,9 @@ export default defineConfig(() => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // Sibling Cezar worktrees contain tsconfig.json files: watching them forces
+      // full page reloads in every beta webview even though this app did not change.
+      ignored: ["**/src-tauri/**", "**/.ai/**", "**/private/**"],
     },
   },
 }));

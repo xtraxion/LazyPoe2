@@ -81,6 +81,8 @@ pub struct Shortcuts {
     pub screen_read: Binding,
     /// Copies the hovered item and compares it with the user's saved gear. Not set by default.
     pub compare: Binding,
+    /// Opens the local notepad; unassigned by default.
+    pub notepad: Binding,
 }
 
 impl Default for Shortcuts {
@@ -91,6 +93,7 @@ impl Default for Shortcuts {
             keep_open: Binding::key("AltLeft", 0x12, &[], "Alt"),
             close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
             show_window: Binding::none(),
+            notepad: Binding::none(),
             trade_search: default_trade_search(),
             trade_site: default_trade_site(),
             hideout: default_hideout(),
@@ -109,6 +112,7 @@ impl Shortcuts {
             keep_open: Binding::none(),
             close_overlay: Binding::none(),
             show_window: Binding::none(),
+            notepad: Binding::none(),
             trade_search: Binding::none(),
             trade_site: Binding::none(),
             hideout: Binding::none(),
@@ -331,12 +335,15 @@ pub struct ItemCheck {
     /// Missing from a saved file: false (not the struct's default), so they're added at the next load.
     #[serde(default)]
     pub tablets_left_out: bool,
+    /// Relics added once; missing saved fields must trigger migration.
+    #[serde(default)]
+    pub relics_left_out: bool,
 }
 
 /// Item types left out of the gear score and of the price check's colours by default: uniques
-/// (hard to scale), charms, flasks and coins (they would always look bad).
+/// (hard to scale), charms, flasks, coins, tablets and relics (they would always look bad).
 fn default_skip() -> Vec<String> {
-    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"].map(String::from).to_vec()
+    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"].map(String::from).to_vec()
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -356,10 +363,12 @@ impl ItemCheck {
     /// Verdicts set before every tier had 100 points by default (0, 20, 40…): far too low now,
     /// back to the defaults. Run at each load; does nothing once the bounds are on the new scale.
     fn migrate(&mut self) {
-        let bounds = self.levels.iter().flat_map(|l| [l.min, l.max]).flatten();
-        if !self.levels.is_empty() && bounds.clone().count() > 0 && bounds.fold(f64::MIN, f64::max) <= 60.0 {
-            self.levels = ItemCheck::default().levels;
-        }
+        let legacy = self.levels.len() == 3 && self.levels.iter().zip([
+            (Some(0.0), Some(19.0), "Bad gear"),
+            (Some(20.0), Some(39.0), "Good gear"),
+            (Some(40.0), None, "Awesome gear"),
+        ]).all(|(level, (min, max, label))| level.min == min && level.max == max && level.label == label && level.color.is_empty() && level.listing.is_empty());
+        if legacy { self.levels = ItemCheck::default().levels; }
         // Tablets, listed since 0.3.24: left out by default, as charms and flasks.
         if !self.tablets_left_out {
             for list in [&mut self.score_skip, &mut self.trade_skip] {
@@ -368,6 +377,12 @@ impl ItemCheck {
                 }
             }
             self.tablets_left_out = true;
+        }
+        if !self.relics_left_out {
+            for list in [&mut self.score_skip, &mut self.trade_skip] {
+                if !list.iter().any(|s| s == "Relics") { list.push("Relics".into()); }
+            }
+            self.relics_left_out = true;
         }
     }
 }
@@ -398,6 +413,7 @@ impl Default for ItemCheck {
             weapon_sets: "swap".into(),
             active_set: 1,
             tablets_left_out: true,
+            relics_left_out: true,
         }
     }
 }
@@ -459,13 +475,19 @@ pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "e
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    pub theme: String,
+    #[serde(default)]
+    pub theme_migrated: bool,
+    /// User text, stored locally without interpretation. Never included in diagnostics.
+    pub notepad: Vec<String>,
+    pub note_details: Vec<crate::note_overlay::NoteDetails>,
     pub shortcuts: Shortcuts,
     /// A second key for each shortcut (Options → Shortcuts, "Alternate"); none by default.
     #[serde(default = "Shortcuts::none")]
     pub alt_shortcuts: Shortcuts,
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
-    /// Interface language: "auto" (Windows language), "en" or "fr".
+    /// Interface language: "auto" (Windows language, English or French), "en", "fr" or "es".
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
@@ -494,6 +516,9 @@ pub struct Settings {
     /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
     /// the user turns them on, at their own risk.
     pub chat_commands: bool,
+    /// Wealth's "Send /played" button: a chat command too, with its own switch, so that neither
+    /// turns the other on.
+    pub played_command: bool,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -502,6 +527,8 @@ pub struct Settings {
     pub options_hidden: Vec<String>,
     /// Looks for a new version on GitHub once a day.
     pub check_updates: bool,
+    /// Quits LazyPoe2 once Path of Exile 2, seen running this session, has been closed for a while.
+    pub quit_with_game: bool,
     /// Last update check, in seconds since 1970.
     pub last_update_check: u64,
     /// Name or e-mail used for a donation, and the code received for it (hides the donate button).
@@ -520,6 +547,10 @@ pub struct SupporterCode {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            theme: "amethyst".into(),
+            theme_migrated: true,
+            notepad: Vec::new(),
+            note_details: Vec::new(),
             shortcuts: Shortcuts::default(),
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
@@ -540,10 +571,12 @@ impl Default for Settings {
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
             chat_commands: false,
+            played_command: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
             check_updates: true,
+            quit_with_game: false,
             last_update_check: 0,
             supporter: None,
             last_seen_version: String::new(),
@@ -648,6 +681,15 @@ fn weapon_slots(class: &str) -> Option<&'static [&'static str]> {
     }
 }
 
+impl Settings {
+    fn migrate_theme(&mut self) {
+        if !self.theme_migrated || !matches!(self.theme.as_str(), "amethyst" | "minimal") {
+            self.theme = "amethyst".into();
+        }
+        self.theme_migrated = true;
+    }
+}
+
 /// Weapons saved by 0.3.19 and 0.3.20 under their own type ("Daggers", "Daggers #2") move to the
 /// weapon set slots, each to the first free one it can take.
 fn migrate_gear(gear: &mut std::collections::HashMap<String, String>) {
@@ -671,8 +713,11 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
         match fs::read_to_string(path) {
             Ok(text) => {
                 let mut settings: Settings = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
+                let theme_changed = !settings.theme_migrated || !matches!(settings.theme.as_str(), "amethyst" | "minimal");
+                settings.migrate_theme();
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
+                if theme_changed { write_settings(path, &settings)?; }
                 return Ok(settings);
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err("missing".into()),
@@ -748,10 +793,18 @@ pub fn save_settings(app: AppHandle, changes: serde_json::Value) -> Result<Setti
 /// Changes the settings as they are now: saved to disk, then the in-memory copy updated and the
 /// windows told. The only way to change them, so that no change undoes another.
 pub fn update(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>) -> Result<Settings, String> {
+    update_with_write(app, change, |settings| write_settings(&settings_path(app).ok_or("no config folder")?, settings))
+}
+
+pub(crate) fn persist(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    write_settings(&settings_path(app).ok_or("no config folder")?, settings)
+}
+
+pub(crate) fn update_with_write(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>, write: impl FnOnce(&Settings) -> Result<(), String>) -> Result<Settings, String> {
     let result = app.state::<SettingsState>().update(
         || load(app),
         change,
-        |settings| write_settings(&settings_path(app).ok_or("no config folder")?, settings),
+        write,
         |settings| {
             let _ = app.emit("settings-changed", settings);
         },
@@ -797,6 +850,26 @@ fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn notepad_survives_disk_restart_without_changing_text() {
+        let path = std::env::temp_dir().join(format!("lazypoe2-notepad-{}.json", std::process::id()));
+        let texts = vec!["  /hideout  ".to_string(), r#""toto titi tata "ex" \d+\s"#.to_string(), "é漢字🙂\tend ".to_string()];
+        let mut saved = Settings::default();
+        apply_changes(&mut saved, serde_json::json!({"notepad": texts})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        let loaded = read_settings(&path).unwrap();
+        assert_eq!(loaded.notepad, texts);
+        assert!(!loaded.shortcuts.notepad.is_set());
+        assert!(!loaded.alt_shortcuts.notepad.is_set());
+        apply_changes(&mut saved, serde_json::json!({"notepad": ["edited "]})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        assert_eq!(read_settings(&path).unwrap().notepad, vec!["edited "]);
+        apply_changes(&mut saved, serde_json::json!({"notepad": []})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        assert!(read_settings(&path).unwrap().notepad.is_empty());
+        std::fs::remove_file(path).unwrap();
+    }
+
     /// The DPS and the possible mods are what the overlay is for: shown unless the user hides them.
     #[test]
     fn overlay_shows_every_section_by_default() {
@@ -805,12 +878,42 @@ mod tests {
         assert!(old.overlay.hidden_sections.is_empty());
     }
 
+    /// Both go against GGG's rule: each only by the user's own choice, never through the other.
+    #[test]
+    fn chat_commands_are_off_and_separate() {
+        for (saved, expected) in [
+            ("{}", (false, false)),
+            (r#"{"chatCommands":true}"#, (true, false)),
+            (r#"{"playedCommand":true}"#, (false, true)),
+        ] {
+            let s: Settings = serde_json::from_str(saved).unwrap();
+            assert_eq!((s.chat_commands, s.played_command), expected, "{saved}");
+        }
+        assert!(!Settings::default().played_command);
+    }
+
+    #[test]
+    fn relics_left_out_once() {
+        let fresh = ItemCheck::default();
+        for list in [&fresh.score_skip, &fresh.trade_skip] { assert!(list.iter().any(|s| s == "Relics")); }
+        let mut old: ItemCheck = serde_json::from_str(r#"{"scoreSkip":["Custom"],"tradeSkip":[],"tabletsLeftOut":true}"#).unwrap();
+        old.migrate();
+        assert_eq!(old.score_skip, ["Custom", "Relics"]);
+        assert_eq!(old.trade_skip, ["Relics"]);
+        old.score_skip.retain(|s| s != "Relics");
+        old.trade_skip.clear();
+        let mut saved: ItemCheck = serde_json::from_str(&serde_json::to_string(&old).unwrap()).unwrap();
+        saved.migrate();
+        assert_eq!(saved.score_skip, ["Custom"]);
+        assert!(saved.trade_skip.is_empty());
+    }
+
     #[test]
     fn tablets_left_out_once() {
         let mut check: ItemCheck = serde_json::from_str(r#"{"scoreSkip":["Charms"],"tradeSkip":[]}"#).unwrap();
         check.migrate();
-        assert_eq!(check.score_skip, ["Charms", "Tablets"]);
-        assert_eq!(check.trade_skip, ["Tablets"]);
+        assert_eq!(check.score_skip, ["Charms", "Tablets", "Relics"]);
+        assert_eq!(check.trade_skip, ["Tablets", "Relics"]);
         // Ticked back by the user afterwards: not added again.
         check.trade_skip.clear();
         check.migrate();
@@ -854,8 +957,19 @@ mod tests {
         assert!(!s.show_chances);
         // Fields added later take their defaults.
         assert!(s.check_updates);
+        assert!(!s.quit_with_game);
         assert!(s.overlay.two_columns);
         assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
+    }
+
+    #[test]
+    fn migration_preserves_custom_small_thresholds() {
+        let mut custom: ItemCheck = serde_json::from_str(r#"{"levels":[{"max":15,"label":"Low"},{"min":15,"max":35,"label":"Medium"},{"min":35,"label":"High"}]}"#).unwrap();
+        let before = serde_json::to_value(&custom.levels).unwrap();
+        custom.migrate();
+        assert_eq!(serde_json::to_value(&custom.levels).unwrap(), before);
+        custom.migrate();
+        assert_eq!(serde_json::to_value(&custom.levels).unwrap(), before);
     }
 
     #[test]
@@ -1000,5 +1114,40 @@ mod options_visibility_tests {
         settings.options_hidden.clear();
         let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
         assert!(restored.options_hidden.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::Settings;
+    #[test]
+    fn migration_once_preserves_explicit_minimal_and_other_settings() {
+        for old in ["original", "obsidian", "minimal", "future"] {
+            let mut settings: Settings = serde_json::from_value(serde_json::json!({"theme":old,"notepad":["Keep"]})).unwrap();
+            settings.migrate_theme();
+            assert_eq!(settings.theme, "amethyst");
+            assert!(settings.theme_migrated);
+            settings.theme = "minimal".into();
+            let mut saved: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+            saved.migrate_theme();
+            assert_eq!(saved.theme, "minimal");
+            assert_eq!(saved.notepad, vec!["Keep"]);
+            saved.theme = "invalid".into();
+            saved.migrate_theme();
+            assert_eq!(saved.theme, "amethyst");
+        }
+    }
+    #[test]
+    fn theme_defaults_and_round_trips_without_losing_other_settings() {
+        let mut settings: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(settings.theme, "amethyst");
+        settings.theme = "minimal".into();
+        settings.notepad = vec!["Retain my notes".into()];
+        let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(restored.theme, "minimal");
+        assert_eq!(restored.notepad, settings.notepad);
+        // Future values remain readable; frontend normalization selects Original.
+        let unknown: Settings = serde_json::from_str(r#"{"theme":"future"}"#).unwrap();
+        assert_eq!(unknown.theme, "future");
     }
 }

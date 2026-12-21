@@ -21,20 +21,20 @@ export interface WeaponStats {
 const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
 const RANGE = new RegExp(String.raw`(\d+)-(\d+)`, "g");
 const LINES = {
-  physical: /^(?:Physical Damage|D[ée]g[âa]ts physiques|Physischer Schaden) ?: (.+)$/i,
+  physical: /^(?:Physical Damage|Daño físico|D[ée]g[âa]ts physiques|Physischer Schaden) ?: (.+)$/i,
   elemental:
-    /^(?:Elemental Damage|Fire Damage|Cold Damage|Lightning Damage|Elementarschaden|Feuerschaden|K[äa]lteschaden|Blitzschaden|D[ée]g[âa]ts (?:[ée]l[ée]mentaires|de feu|de froid|de foudre)) ?: (.+)$/i,
-  chaos: /^(?:Chaos Damage|Chaos-Schaden|D[ée]g[âa]ts de chaos) ?: (.+)$/i,
+    /^(?:Daño elemental|Elemental Damage|Fire Damage|Daño de fuego|Cold Damage|Daño de frío|Lightning Damage|Daño de rayo|Elementarschaden|Feuerschaden|K[äa]lteschaden|Blitzschaden|D[ée]g[âa]ts (?:[ée]l[ée]mentaires|de feu|de froid|de foudre)) ?: (.+)$/i,
+  chaos: /^(?:Chaos Damage|Daño de caos|D[ée]g[âa]ts de chaos|Chaos-Schaden) ?: (.+)$/i,
   attacksPerSecond: new RegExp(
-    String.raw`^(?:Attacks per Second|Attaques par seconde|Angriffe pro Sekunde) ?: (${NUMBER})`,
+    String.raw`^(?:Attacks per Second|Ataques por segundo|Attaques par seconde|Angriffe pro Sekunde) ?: (${NUMBER})`,
     "i",
   ),
 };
 
 const ELEMENT_LINES: Record<Element, RegExp> = {
-  fire: /^(?:Fire Damage|Feuerschaden|D[ée]g[âa]ts de feu) ?:/i,
-  cold: /^(?:Cold Damage|K[äa]lteschaden|D[ée]g[âa]ts de froid) ?:/i,
-  lightning: /^(?:Lightning Damage|Blitzschaden|D[ée]g[âa]ts de foudre) ?:/i,
+  fire: /^(?:Fire Damage|Daño de fuego|Feuerschaden|D[ée]g[âa]ts de feu) ?:/i,
+  cold: /^(?:Cold Damage|Daño de frío|K[äa]lteschaden|D[ée]g[âa]ts de froid) ?:/i,
+  lightning: /^(?:Lightning Damage|Daño de rayo|Blitzschaden|D[ée]g[âa]ts de foudre) ?:/i,
 };
 
 const ranges = (text: string): Range[] => [...text.matchAll(RANGE)].map((m) => [Number(m[1]), Number(m[2])]);

@@ -27,9 +27,9 @@ const baseItems = JSON.parse(await load("base_items.min.json"));
 
 // Mod domains of PoE2 items with prefixes/suffixes: equipment ("item"), jewels ("misc"),
 // waystones ("area"), flasks and charms ("flask"), precursor tablets ("tablet"), Prospero's Coins
-// ("assassin_coin").
+// ("assassin_coin"), relics of the Trial of the Sekhemas ("sanctum_relic").
 // Other domains in the export are Path of Exile 1 leftovers.
-const DOMAINS = ["item", "misc", "area", "flask", "tablet", "assassin_coin"];
+const DOMAINS = ["item", "misc", "area", "flask", "tablet", "assassin_coin", "sanctum_relic"];
 // Item classes kept per domain (null = all except the excluded ones).
 const CLASSES = {
   item: null,
@@ -38,6 +38,7 @@ const CLASSES = {
   flask: ["LifeFlask", "ManaFlask", "UtilityFlask"],
   tablet: ["TowerAugmentation"],
   assassin_coin: ["AssassinCoin"],
+  sanctum_relic: ["Relic"],
 };
 const EXCLUDED_CLASSES = ["HiddenItem", "FishingRod"];
 
@@ -146,6 +147,13 @@ const TARGET_CLASSES = {
   Bow: ["Bow"],
   Crossbow: ["Crossbow"],
   Trap: ["TrapTool"],
+  Mace: ["One Hand Mace", "Two Hand Mace"],
+  Quarterstaff: ["Warstaff"],
+  Spear: ["Spear"],
+  Talisman: ["Talisman"],
+  Sword: ["One Hand Sword", "Two Hand Sword"],
+  Axe: ["One Hand Axe", "Two Hand Axe"],
+  Dagger: ["Dagger"],
   Staff: ["Staff"],
   Wand: ["Wand"],
   Focus: ["Focus"],
@@ -216,6 +224,32 @@ async function loadEssences() {
     essences.set(name, { name, tier, effect, targets });
   }
   if (essences.size < 50) throw new Error(`poe2db essences: only ${essences.size} found, page layout changed?`);
+  // Replacement crafts share the guaranteed-modifier display, but retain separate selectors
+  // and applicability rules. Never infer outputs from a currency name alone.
+  const replacements = new Map(Object.values(baseItems)
+    .filter(b => b.release_state === "released" && /Alloy$|^(?:Ancient )?(?:Concentrated |Diluted |Potent )?Liquid /.test(b.name ?? ""))
+    .filter(b => /Removes a random modif/.test(b.properties?.description ?? ""))
+    .map(b => [b.name, b]));
+  for (const [name, base] of replacements) {
+    const response = await fetch(`https://poe2db.tw/us/${name.replaceAll(" ", "_").replaceAll("'", "")}`, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`replacement craft ${name}: HTTP ${response.status}`);
+    const html = await response.text();
+    const targets = [];
+    for (const match of html.matchAll(/<div class="explicitMod">(.*?)<\/div>/gs)) {
+      const line = decodeHtml(match[1]);
+      const at = line.indexOf(": ");
+      if (at < 0) continue;
+      const phrase = line.slice(0, at);
+      const text = normalise(line.slice(at + 2));
+      const jewel = /^(Ruby|Emerald|Sapphire) (Prefix|Suffix)$/.exec(phrase);
+      const classes = jewel ? ["Jewel"] : [...new Set(phrase.split(/, | or /).flatMap(t => TARGET_CLASSES[t] ?? (t === "Jewel" || t === "Basic Jewel" ? ["Jewel"] : [])))];
+      if (!classes.length) continue;
+      const mod = modsByText.get(text);
+      targets.push({ classes, ...(jewel ? { bases: [(name.startsWith("Ancient ") ? "Time-Lost " : "") + jewel[1]] } : {}), text, kind: jewel ? jewel[2].toLowerCase() : mod?.generation_type ?? null, type: mod?.type ?? null });
+    }
+    if (!targets.length) throw new Error(`No guaranteed targets parsed for ${name}; review source layout`);
+    essences.set(name, { name, category: name.endsWith("Alloy") ? "alloy" : "emotion", tier: "corrupted", effect: cleanMarkup(base.properties.description), targets });
+  }
   return [...essences.values()];
 }
 
@@ -273,7 +307,7 @@ async function loadTradeBases() {
   if (!res.ok) throw new Error(`trade items: HTTP ${res.status}`);
   const bases = new Set();
   for (const group of (await res.json()).result) {
-    if (!["accessory", "armour", "weapon", "jewel", "flask"].includes(group.id)) continue;
+    if (!["accessory", "armour", "weapon", "jewel", "flask", "sanctum"].includes(group.id)) continue;
     for (const e of group.entries) if (!e.name && e.type) bases.add(e.type); // A unique has a name.
   }
   if (bases.size < 500) throw new Error(`trade bases look incomplete (${bases.size})`);
@@ -292,7 +326,7 @@ const omens = Object.fromEntries(
     .filter((b) => b.item_class === "Omen" && b.release_state === "released" && b.name?.startsWith("Omen of"))
     .map((b) => [b.name, cleanMarkup(b.properties?.description ?? "").replace(/\s+/g, " ").trim()]),
 );
-const icons = extractIcons(tradeStatic, (name) => name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name));
+const icons = extractIcons(tradeStatic, (name) => ["Blacksmith's Whetstone", "Armourer's Scrap", "Arcanist's Etcher", "Glassblower's Bauble"].includes(name) || name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name));
 
 // ---- French: base names, currency names and stat texts, from Exiled Exchange 2's data
 // (MIT licence, https://github.com/Kvan7/Exiled-Exchange-2), itself built from the game and the trade API.
@@ -398,9 +432,14 @@ async function loadTradeStats() {
     }
   }
   if (Object.keys(trade).length < 500) throw new Error(`trade stats look incomplete (${Object.keys(trade).length})`);
-  return trade;
+  // Relics have their own group ("sanctum"): the same text as an equipment stat ("#% increased
+  // Movement Speed") is another stat there. Kept apart. "Has X" are a Trial's effects, not a relic's.
+  const relics = {};
+  for (const e of groups.find((g) => g.id === "sanctum")?.entries ?? []) if (e.id.startsWith("sanctum.stat_")) relics[statKey(e.text)] ??= e.id;
+  if (Object.keys(relics).length < 40) throw new Error(`relic stats look incomplete (${Object.keys(relics).length})`);
+  return { trade, relics };
 }
-const trade = await loadTradeStats();
+const { trade, relics: tradeRelics } = await loadTradeStats();
 
 // --- Mod weights ----------------------------------------------------------------------------
 // RePoE's spawn weights are only 0/1 (can roll or not). poe2db shows the real weights, page by
@@ -530,6 +569,9 @@ try {
   console.warn(`Mod weights not updated (${e.message}); ${weights ? "keeping the previous ones" : "none available"}.`);
 }
 
+const { loadSpanish } = await import("./build-spanish-data.mjs");
+const es = await loadSpanish({ bases });
+
 const data = {
   // Bump when the shape of this file changes: installed apps only take files of their own schema.
   schema: 2,
@@ -545,9 +587,11 @@ const data = {
   omens,
   icons,
   fr,
+  es,
   de,
   weights,
   trade,
+  tradeRelics,
   exchange,
   tradeBases,
 };

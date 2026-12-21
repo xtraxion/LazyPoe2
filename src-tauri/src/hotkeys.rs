@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT};
@@ -30,6 +30,7 @@ pub enum Action {
     ModCheckSticky,
     CloseOverlay,
     ShowWindow,
+    Notepad,
     /// Mod check that shows the price check in the overlay.
     TradeSearch,
     /// Mod check that opens the item's search on the trade site, in the browser.
@@ -87,6 +88,7 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
         }
         // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
         // (never reserved); a mouse button goes through the mouse hook.
+        active.push((shortcuts.notepad, Action::Notepad));
         if shortcuts.show_window.is_set() && shortcuts.show_window.is_mouse() {
             active.push((shortcuts.show_window, Action::ShowWindow));
         }
@@ -112,6 +114,10 @@ pub fn run_action(app: &AppHandle, action: Action) {
             });
         }
         Action::CloseOverlay => overlay::hide(app),
+        Action::Notepad => {
+            crate::tray::show_main_window(app);
+            let _ = app.emit_to("main", "open-notepad", ());
+        }
         Action::ShowWindow => crate::tray::show_main_window(app),
     }
 }
@@ -129,7 +135,15 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
 pub fn sync_keyboard_shortcuts(app: AppHandle) {
     let mut last_front = String::new();
     let mut attempts = Attempts::default();
+    let mut outside_was_focused = false;
     loop {
+        overlay::dismiss_without_game(&app);
+        crate::game_exit::tick(&app, crate::win::find_game_window().is_some());
+        let outside_focused = !crate::win::foreground_is_ours();
+        if outside_focused && !outside_was_focused {
+            let _ = app.emit_to("main", "outside-focused", ());
+        }
+        outside_was_focused = outside_focused;
         if debug::on() {
             let front = front_window(&app);
             if front != last_front {
@@ -279,6 +293,7 @@ pub fn watch_show_window_key(app: AppHandle) {
 /// Why a shortcut is reserved now (for the problem recording).
 fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
     match action {
+        Action::Notepad => "the notepad shortcut is configured",
         Action::ShowWindow => "a mouse button, always",
         Action::CloseOverlay => "the overlay is shown and the game is in front",
         Action::Hideout => "chat commands are turned on and the game is in front",
