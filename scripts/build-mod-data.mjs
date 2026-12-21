@@ -448,7 +448,7 @@ const { trade, relics: tradeRelics } = await loadTradeStats();
 // If poe2db can't be read, the weights of the previous build are kept.
 
 const POE2DB = "https://poe2db.tw/us/";
-const POE2DB_HEADERS = { "User-Agent": "LazyPoe2 data build (once a day; github.com/andyanthoine/LazyPoe2)" };
+const POE2DB_HEADERS = { "User-Agent": "LazyPoe2 DE data build (once a day; github.com/xtraxion/LazyPoe2)" };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** JSON arrays of mods embedded in a poe2db page ("normal", "desecrated"…), and its "opt" object. */
