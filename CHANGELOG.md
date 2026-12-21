@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Portable edition: `LazyPoe2.DE_0.6.0_x64-portable.zip` next to the installer. Extract the ZIP, keep `portable.txt` beside the executable: the app then keeps its settings, logs, crash report and webview data in the `data` folder beside it, and the whole folder can be moved or copied.
+- A portable copy updates itself with the new ZIP. The in-app updater, which installs the Windows installer, stays with the installed copies.
+
 ## 0.5.0
 
 - Upstream update: the latest LazyPoe2 features (Wealth with currency surveys and divines per hour, the Notepad, screen notes, the Amethyst and gold theme, relics and gems in the price check, crafting previews, the Spanish game client), with the mod data of PoE2 1.0.0.5.3.

@@ -1,3 +1,10 @@
+## LazyPoe2 DE 0.6.0 — English
+
+- 📦 **Portable edition**: `LazyPoe2.DE_0.6.0_x64-portable.zip` next to the installer. Extract it, keep `portable.txt` beside the executable, and the app keeps its settings, logs and trade login in the `data` folder beside it. The whole folder can be moved or copied.
+- 🔄 A portable copy updates itself with the new ZIP: the in-app updater, which installs the Windows installer, stays with the installed copies.
+
+Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
+
 ## LazyPoe2 DE 0.5.0 — English
 
 - ⬆️ **Upstream update**: the latest LazyPoe2 features are here (Wealth with currency surveys, history and divines per hour, the Notepad, screen notes with their own window, the Amethyst and gold theme, relics and gems in the price check, crafting previews, and the Spanish game client).

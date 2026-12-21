@@ -19,6 +19,31 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
 {
+  version: "0.6.0",
+  kind: "features",
+  title: {
+    en: "Portable edition",
+    fr: "Édition portable",
+    es: "Edición portable"
+  },
+  sections: [
+    {
+      items: [
+        {
+          en: "Portable edition: a ZIP without an installer. Extract it, keep portable.txt next to the executable, and the app keeps its settings, logs and trade login in the data folder beside it. The whole folder can be moved or copied.",
+          fr: "Édition portable : une ZIP sans installeur. Extrayez-la, gardez portable.txt à côté de l’exécutable, et l’application garde ses réglages, ses journaux et son identifiant de connexion dans le dossier data à côté d’elle. Tout le dossier peut être déplacé ou copié.",
+          es: "Edición portable: un ZIP sin instalador. Extráelo, deja portable.txt junto al ejecutable y la aplicación guarda sus ajustes, registros y acceso al mercado en la carpeta data de al lado. Toda la carpeta se puede mover o copiar."
+        },
+        {
+          en: "A portable copy updates itself with the new ZIP: the in-app updater, which installs the Windows installer, stays with the installed copies.",
+          fr: "Une copie portable se met à jour avec la nouvelle ZIP : la mise à jour intégrée, qui installe le programme Windows, reste pour les copies installées.",
+          es: "Una copia portable se actualiza con el nuevo ZIP: el actualizador integrado, que instala el programa de Windows, sigue siendo para las copias instaladas."
+        }
+      ]
+    }
+  ]
+},
+{
   "version": "0.5.0",
   "kind": "features",
   "title": {
