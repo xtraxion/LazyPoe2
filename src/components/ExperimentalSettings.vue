@@ -7,6 +7,15 @@ import { t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
 
+// The languages Windows' text recognition can read: the game's language on screen, not the
+// interface's. Their names stay in their own language.
+const screenReadLanguages = [
+  { code: "en", name: "English" },
+  { code: "de", name: "Deutsch" },
+  { code: "fr", name: "Français" },
+  { code: "es", name: "Español" },
+] as const;
+
 async function toggleChances() {
   if (!settings.value) return;
   settings.value = await saveSettings({ showChances: !settings.value.showChances });
@@ -57,6 +66,11 @@ onUnmounted(() => unlisten?.());
       </span>
     </label>
     <p class="help">{{ t("Screen reading requires a manual key press each time. Automatic page tracking is unavailable. Press the screen-read shortcut again to update labels.") }}</p>
+    <label class="name">{{ t("Screen recognition language") }}
+      <select :value="settings.screenReadLanguage" :disabled="!settings.screenRead" @change="setBest({ screenReadLanguage: ($event.target as HTMLSelectElement).value as Settings['screenReadLanguage'] })">
+        <option v-for="language in screenReadLanguages" :key="language.code" :value="language.code">{{ language.name }}</option>
+      </select>
+    </label>
     <label class="check sub" :class="{ off: !settings.screenRead }">
       <input type="checkbox" :checked="settings.screenReadBest" :disabled="!settings.screenRead" @change="setBest({ screenReadBest: !settings.screenReadBest })" />
       <span>

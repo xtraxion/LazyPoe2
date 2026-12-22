@@ -104,6 +104,7 @@ const FR: Record<string, string> = {
   "Install and restart": "Installer et redémarrer",
   "Downloading… {percent}%": "Téléchargement… {percent} %",
   "Screen read": "Lecture d'écran",
+  "Screen recognition language": "Langue de la reconnaissance du texte",
   "Go to hideout": "Aller au hideout",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.": "Survolez un objet en jeu et appuyez : tiers de ses modificateurs, ce que chaque monnaie peut encore ajouter (cliquez-en une dans la barre), vos règles de tiers en couleur.",
   "The item's price on the trade site, with its search editable in the overlay.": "Le prix de l'objet sur le site de trade, avec sa recherche modifiable dans l'overlay.",

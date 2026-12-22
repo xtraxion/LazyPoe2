@@ -16,7 +16,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT}
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW,
     WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
+    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP,
+    WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
 use crate::{debug, overlay};
@@ -242,6 +243,16 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                     std::thread::spawn(move || run_action(&app, action));
                     return LRESULT(1);
                 }
+                // The click reaches the game: the page under the price labels may have
+                // changed, so they go.
+                if is_game_focused() {
+                    crate::labels::note_input();
+                }
+            } else if msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL {
+                // Scrolling in the game changes the page too.
+                if is_game_focused() {
+                    crate::labels::note_input();
+                }
             } else {
                 let button = match msg {
                     WM_LBUTTONUP => "MouseLeft", WM_RBUTTONUP => "MouseRight",
@@ -360,6 +371,15 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
                             app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut)
                         })
                 });
+                // A key LazyPoe2 keeps for itself never reaches the game: the page under
+                // the price labels is still the same one. The player's own key does reach
+                // it (the modifiers alone don't): the labels go.
+                let ours = active_bindings(app).iter().any(|(binding, _)| {
+                    binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding)
+                });
+                if !ours && !matches!(either_side(info.vkCode), 0x10..=0x12) && is_game_focused() {
+                    crate::labels::note_input();
+                }
                 // The first down still reaches RegisterHotKey. Only subsequent physical
                 // downs are swallowed, independently of modifier release and copy timing.
                 if arm_press(slot, matched) {

@@ -95,6 +95,7 @@ const settings = {
     ? { enabled: true, active: 0, profiles: [{ name: "Ranger", brick: ["monsters deal #% of damage as extra fire"], danger: ["players are periodically cursed with elemental weakness"], wanted: ["#% increased monster damage"] }, { name: "Witch", danger: [], wanted: [] }] }
     : { enabled: true, active: 0, profiles: [{ name: "Default", danger: [], wanted: [] }] },
   screenRead: true,
+  screenReadLanguage: "en",
   screenReadFollow: true,
   screenReadInterval: 2,
   screenReadBest: true,

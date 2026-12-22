@@ -12,7 +12,8 @@ import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
-import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { inList, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { matchRewardNames } from "../item/reward-names";
 import { hasModPool, screenFamilies, screenItem } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
@@ -495,7 +496,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
   const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
   const values = prices.snapshot?.values;
   if (!values || !units.length) return false;
-  const matched = matchNames(lines, Object.keys(values));
+  const matched = matchRewardNames(lines, Object.keys(values), modData.de);
   const rewards = unpricedRewards(lines, matched);
   if (!matched.length && !rewards.length) return false;
   // The list's lines only: not a name read elsewhere on screen (the minimap…).
@@ -506,7 +507,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
   const tags: PriceTag[] = [
     ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name, value: values[m.name] === undefined ? undefined : values[m.name] * m.count })),
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
-    ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: /^(skill|support)\s*[:;]/i.test(l.text.trim()) ? "no economy quote" : t("no price"), muted: true, key: l.text })),
+    ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: /^(skill|support|fertigkeit|unterstützung)\s*[:;]/i.test(l.text.trim()) ? "no economy quote" : t("no price"), muted: true, key: l.text })),
   ];
   // Read again on the same page (most lines found again): a line this read missed keeps its
   // label, so it doesn't blink on and off from one read to the next.

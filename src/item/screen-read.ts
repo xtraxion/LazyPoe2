@@ -266,6 +266,6 @@ export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
 export function unpricedRewards(lines: ScreenLine[], priced: NameMatch[]): ScreenLine[] {
   const pricedAt = new Set(priced.map((m) => `${m.x},${m.y}`));
   return lines.filter(
-    (line) => !pricedAt.has(`${line.x},${line.y}`) && /^\s*([\dlI]+\s*[x×]\s+[a-z]{3}|(skill|support)\s*[:;]\s*[a-z]{3})/i.test(cleanOcr(line.text)),
+    (line) => !pricedAt.has(`${line.x},${line.y}`) && /^\s*([\dlI.,]+\s*[x×]\s+[a-zäöüß]{3}|(skill|support|fertigkeit|unterstützung)\s*[:;]\s*[a-zäöüß]{3})/i.test(cleanOcr(line.text)),
   );
 }

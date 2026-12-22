@@ -207,6 +207,7 @@ export const ES: Record<string, string> = {
   Options: "Opciones",
   Back: "Volver",
   "Screen read": "Lectura de pantalla",
+  "Screen recognition language": "Idioma del reconocimiento de texto",
   "Experimental OCR: a line may be missed or misread": "OCR experimental: una línea puede omitirse o leerse mal",
   Help: "Ayuda",
   "The overlay": "El overlay",

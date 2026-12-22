@@ -165,7 +165,9 @@ export interface Settings {
   myGear: Record<string, string>;
   /** Experimental: the screen read shortcut (OCR); off, its key is left to the game. */
   screenRead: boolean;
-  /** Experimental: the screen read again by itself when the page under the price labels changes. */
+  /** Language of the text on screen, independent of the UI language. */
+  screenReadLanguage: "en" | "de" | "fr" | "es";
+  /** Legacy automatic-follow setting. */
   screenReadFollow: boolean;
   /** Seconds between two reads of that list while its labels are shown. */
   screenReadInterval: number;
