@@ -261,15 +261,53 @@ function warn(message) {
 // --- Icons ----------------------------------------------------------------------------------
 // From the official trade API's static data (the icons the trade site shows).
 
-const TRADE_STATIC = "https://www.pathofexile.com/api/trade2/data/static";
+const TRADE_STATIC = process.env.LAZYPOE2_TRADE_STATIC ?? "https://www.pathofexile.com/api/trade2/data/static";
+const TRADE_STATIC_UA = "LazyPoe2/0.1 (data build script)";
 const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
 /** Reforging materials (Forgemarks and Bloodvials). */
 const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|Sanguar (Resin|Thread|Oil)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
 
+/** The last build's data: the fallback when GGG's server blocks the runner's IP. */
+async function loadPreviousBuild() {
+  return readFile(OUTPUT, "utf8")
+    .then((text) => JSON.parse(text))
+    .catch(() => null);
+}
+
+/** The trade site's static data rebuilt from the last build, in the shape the extractors
+ *  expect: the entries with an icon or an exchange id, and nothing else. */
+async function previousTradeGroups(previous) {
+  if (!previous?.exchange || !previous?.icons) return null;
+  const entries = new Map();
+  for (const [text, id] of Object.entries(previous.exchange)) entries.set(text, { text, id });
+  for (const [text, image] of Object.entries(previous.icons)) {
+    // The stored icon is the trade site's path without its prefix; the extractor strips it.
+    const entry = entries.get(text);
+    if (entry) entry.image = `/gen/image/${image}`;
+    else entries.set(text, { text, image: `/gen/image/${image}` });
+  }
+  return [{ id: "previous", label: "Previous build", entries: [...entries.values()] }];
+}
+
 async function loadTradeStatic() {
-  const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
-  if (!res.ok) throw new Error(`trade static data: HTTP ${res.status}`);
-  return (await res.json()).result;
+  let failure;
+  // GGG's server answers with HTTP 403 when it doesn't like the IP (the GitHub runner did
+  // on 2026-12-22). Retry: the block is often short. Then the icons and exchange ids of the
+  // last build are kept: they change rarely, and a stale icon beats no data at all.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": TRADE_STATIC_UA } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()).result;
+    } catch (error) {
+      failure = error;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+    }
+  }
+  const cached = await previousTradeGroups(await loadPreviousBuild());
+  if (!cached) throw new Error(`trade static data: ${failure.message}`);
+  console.warn(`trade static data: ${failure.message}; the icons and exchange ids of the last build are kept.`);
+  return cached;
 }
 const tradeStatic = await loadTradeStatic();
 
@@ -300,18 +338,31 @@ const exchange = extractExchange(tradeStatic);
 // --- Trade site bases -------------------------------------------------------------------------
 // The equipment bases the trade site knows, RePoE's included: a new base (Prospero's Coin) can be
 // there before RePoE has it, and the price check needs its exact name.
-const TRADE_ITEMS = "https://www.pathofexile.com/api/trade2/data/items";
+const TRADE_ITEMS = process.env.LAZYPOE2_TRADE_ITEMS ?? "https://www.pathofexile.com/api/trade2/data/items";
 
 async function loadTradeBases() {
-  const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
-  if (!res.ok) throw new Error(`trade items: HTTP ${res.status}`);
-  const bases = new Set();
-  for (const group of (await res.json()).result) {
-    if (!["accessory", "armour", "weapon", "jewel", "flask", "sanctum"].includes(group.id)) continue;
-    for (const e of group.entries) if (!e.name && e.type) bases.add(e.type); // A unique has a name.
+  let failure;
+  // Same host, same block: the bases of the last build are kept when the request fails.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": TRADE_STATIC_UA } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const bases = new Set();
+      for (const group of (await res.json()).result) {
+        if (!["accessory", "armour", "weapon", "jewel", "flask", "sanctum"].includes(group.id)) continue;
+        for (const e of group.entries) if (!e.name && e.type) bases.add(e.type); // A unique has a name.
+      }
+      if (bases.size < 500) throw new Error(`trade bases look incomplete (${bases.size})`);
+      return [...bases].sort();
+    } catch (error) {
+      failure = error;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+    }
   }
-  if (bases.size < 500) throw new Error(`trade bases look incomplete (${bases.size})`);
-  return [...bases].sort();
+  const previous = await loadPreviousBuild();
+  if (!previous?.tradeBases?.length) throw new Error(`trade items: ${failure.message}`);
+  console.warn(`trade items: ${failure.message}; the bases of the last build are kept.`);
+  return previous.tradeBases;
 }
 const tradeBases = await loadTradeBases();
 
