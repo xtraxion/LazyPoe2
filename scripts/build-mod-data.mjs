@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSpanish, statKey } from "./build-spanish-data.mjs";
 import { loadTradeSite } from "./trade-site.mjs";
+import { loadGerman } from "./ee2-language.mjs";
 
 const REPOE_URL = "https://repoe-fork.github.io/poe2";
 const OUTPUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "data", "mod-data.json");
@@ -452,6 +453,18 @@ try {
 
 const es = await loadSpanish({ bases });
 
+// ---- German: base names, unique and currency names and stat texts, from Exiled Exchange 2's
+// data. The German game client is supported like the French one.
+const de = await loadGerman({
+  bases,
+  omens,
+  icons,
+  essences,
+  mods: usedMods,
+  desecrated: usedDesecrated,
+  corruptions: usedCorruptions,
+});
+
 const data = {
   // Bump when the shape of this file changes: installed apps only take files of their own schema.
   schema: 2,
@@ -468,6 +481,7 @@ const data = {
   icons,
   fr,
   es,
+  de,
   weights,
   trade,
   tradeRelics,
