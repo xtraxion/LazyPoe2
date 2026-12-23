@@ -106,7 +106,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBBRUUyNzk3QjUwMjEzMEYKUldRUEV3SzFseWZxQ3BmK0ZmNitJdW4zV0FqQ0g5a3RZeHJZcHBqaG5KZEpIZnBWcWFYYWprT2QK",
       "endpoints": [
-        "https://github.com/xtraxion/LazyPoe2/releases/latest/download/latest.json"
+        "https://github.com/andyanthoine/LazyPoe2/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

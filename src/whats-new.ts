@@ -26,7 +26,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
     version: "0.7.0",
     kind: "features",
     title: {
-      en: "German rewards, and the upstream releases 0.3.31 to 0.3.39",
+      en: "German rewards, and the upstream releases 0.3.31 to 0.3.40",
       fr: "Récompenses allemandes, et les versions amont 0.3.31 à 0.3.39",
       es: "Recompensas alemanas y las versiones upstream 0.3.31 a 0.3.39"
     },
@@ -44,9 +44,9 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
             es: "La pantalla solo se lee cuando pulsas el atajo. Los precios desaparecen en cuanto pulsas una tecla, haces clic o te desplazas, al salir del juego y como máximo tras 10 segundos. No se captura nada en segundo plano."
           },
           {
-            en: "Upstream 0.3.31 to 0.3.39: Advanced Crafting and Advanced Trading with saved crafts and trades, amulet instilling, a new Stained glass look, Wealth in 4K and ultrawide, and many fixes.",
-            fr: "Amont 0.3.31 à 0.3.39 : Artisanat avancé et Commerce avancé avec artisanats et recherches enregistrés, instillation d’amulette, un nouveau look Verre teinté, la fortune en 4K et en ultra large, et de nombreuses corrections.",
-            es: "Upstream 0.3.31 a 0.3.39: Artesanía avanzada y Comercio avanzado con elaboraciones y búsquedas guardadas, instilación de amuletos, un nuevo aspecto Vidrio teñido, la riqueza en 4K y ultrawide, y muchas correcciones."
+            en: "Upstream 0.3.31 to 0.3.40: Advanced Crafting and Advanced Trading with saved crafts and trades, amulet instilling, the Stained glass look, a second sober Slate and gold theme, Wealth in 4K and ultrawide, and many fixes.",
+            fr: "Amont 0.3.31 à 0.3.40 : Artisanat avancé et Commerce avancé avec artisanats et recherches enregistrés, instillation d’amulette, le look Verre teinté, un second thème sobre Ardoise et or, la fortune en 4K et en ultra large, et de nombreuses corrections.",
+            es: "Upstream 0.3.31 a 0.3.40: Artesanía avanzada y Comercio avanzado con elaboraciones y búsquedas guardadas, instilación de amuletos, el aspecto Vidrio teñido, un segundo tema sobrio Pizarra y oro, la riqueza en 4K y ultrawide, y muchas correcciones."
           },
           {
             en: "The German client stays supported: German item names, modifiers, resistances, allocated passives and the Well of Souls are read as before.",
@@ -64,128 +64,154 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
   },
 
   {
-    version: "0.6.0",
-    kind: "features",
-    title: {
-      en: "Portable edition",
-      fr: "Édition portable",
-      es: "Edición portable"
+      version: "0.6.0",
+      kind: "features",
+      title: {
+        en: "Portable edition",
+        fr: "Édition portable",
+        es: "Edición portable"
+      },
+      sections: [
+        {
+          items: [
+            {
+              en: "Portable edition: a ZIP without an installer. Extract it, keep portable.txt next to the executable, and the app keeps its settings, logs and trade login in the data folder beside it. The whole folder can be moved or copied.",
+              fr: "Édition portable : une ZIP sans installeur. Extrayez-la, gardez portable.txt à côté de l’exécutable, et l’application garde ses réglages, ses journaux et son identifiant de connexion dans le dossier data à côté d’elle. Tout le dossier peut être déplacé ou copié.",
+              es: "Edición portable: un ZIP sin instalador. Extráelo, deja portable.txt junto al ejecutable y la aplicación guarda sus ajustes, registros y acceso al mercado en la carpeta data de al lado. Toda la carpeta se puede mover o copiar."
+            },
+            {
+              en: "A portable copy updates itself with the new ZIP: the in-app updater, which installs the Windows installer, stays with the installed copies.",
+              fr: "Une copie portable se met à jour avec la nouvelle ZIP : la mise à jour intégrée, qui installe le programme Windows, reste pour les copies installées.",
+              es: "Una copia portable se actualiza con el nuevo ZIP: el actualizador integrado, que instala el programa de Windows, sigue siendo para las copias instaladas."
+            }
+          ]
+        }
+      ]
     },
-    sections: [
-      {
-        items: [
-          {
-            en: "Portable edition: a ZIP without an installer. Extract it, keep portable.txt next to the executable, and the app keeps its settings, logs and trade login in the data folder beside it. The whole folder can be moved or copied.",
-            fr: "Édition portable : une ZIP sans installeur. Extrayez-la, gardez portable.txt à côté de l’exécutable, et l’application garde ses réglages, ses journaux et son identifiant de connexion dans le dossier data à côté d’elle. Tout le dossier peut être déplacé ou copié.",
-            es: "Edición portable: un ZIP sin instalador. Extráelo, deja portable.txt junto al ejecutable y la aplicación guarda sus ajustes, registros y acceso al mercado en la carpeta data de al lado. Toda la carpeta se puede mover o copiar."
-          },
-          {
-            en: "A portable copy updates itself with the new ZIP: the in-app updater, which installs the Windows installer, stays with the installed copies.",
-            fr: "Une copie portable se met à jour avec la nouvelle ZIP : la mise à jour intégrée, qui installe le programme Windows, reste pour les copies installées.",
-            es: "Una copia portable se actualiza con el nuevo ZIP: el actualizador integrado, que instala el programa de Windows, sigue siendo para las copias instaladas."
-          }
-        ]
-      }
-    ]
-  },
 
   {
-    "version": "0.5.0",
+      "version": "0.5.0",
+      "kind": "features",
+      "title": {
+        "en": "Wealth, screen notes and German client",
+        "fr": "Wealth, notes à l’écran et client allemand",
+        "es": "Wealth, notas en pantalla y cliente alemán"
+      },
+      "sections": [
+        {
+          "items": [
+            {
+              "en": "Upstream update: Wealth (currency surveys, local history, divines per hour), the Notepad, screen notes with their own window, the Amethyst and gold theme, relics and gems in the price check, crafting previews, and the Spanish game client.",
+              "fr": "Mise à jour amont : Wealth (relevés de devises, historique local, divines par heure), le Bloc-notes, les notes à l’écran avec leur propre fenêtre, le thème Améthyste et or, les reliques et les gemmes dans la recherche de prix, les aperçus de fabrication et le client espagnol.",
+              "es": "Actualización de upstream: Wealth (consultas de divisas, historial local, divinas por hora), el Bloc de notas, notas en pantalla con su propia ventana, el tema Amatista y oro, reliquias y gemas en la búsqueda de precio, vistas previas de fabricación y el cliente español."
+            },
+            {
+              "en": "German client: a desecrated or not-yet-revealed modifier is read, so the Well of Souls shows what it can offer for a German item.",
+              "fr": "Client allemand : un modificateur profané ou non révélé est lu, si bien que le Puits des âmes montre ce qu’il peut offrir pour un objet allemand.",
+              "es": "Cliente alemán: se lee un modificador profanado o no revelado, de modo que el Pozo de las Almas muestra lo que puede ofrecer para un objeto alemán."
+            },
+            {
+              "en": "German client: the resistances, the numbers, the elemental damage and the allocated passives of a German item are read like the English ones.",
+              "fr": "Client allemand : les résistances, les nombres, les dégâts élémentaires et les passifs alloués d’un objet allemand sont lus comme ceux d’un objet anglais.",
+              "es": "Cliente alemán: las resistencias, los números, el daño elemental y los pasivas asignados de un objeto alemán se leen como los de un objeto inglés."
+            }
+          ]
+        }
+      ]
+    },
+
+  {
+        version: "0.4.1",
+        kind: "features",
+        title: { en: "Upstream update, German client fixes", fr: "Mise à jour amont, correctifs pour le client allemand" },
+        sections: [
+          {
+            heading: { en: "New", fr: "Nouveau" },
+            items: [
+              {
+                en: "Upstream update: the latest LazyPoe2 features are here (comparison with your gear, customizable sections, allocated passives, screen read of the Well of Souls options, and the security work on the windows and the content).",
+                fr: "Mise à jour amont : les dernières fonctionnalités de LazyPoe2 sont là (comparaison avec votre équipement, rubriques personnalisables, passifs alloués, lecture d'écran des options du Puits des Âmes, et le travail sur la sécurité des fenêtres et du contenu).",
+              },
+              {
+                en: "Mod data updated to PoE2 1.0.0.5.3.",
+                fr: "Données de modificateurs mises à jour pour PoE2 1.0.0.5.3.",
+              },
+              {
+                en: "German client: the resistances of a German item are added up in the comparison table, like in English and French.",
+                fr: "Client allemand : les résistances d'un objet allemand sont additionnées dans le tableau de comparaison, comme en anglais et en français.",
+              },
+              {
+                en: "German client: the numbers of a German line are compared like the English ones (18% increased damage against 10% shows the difference, not an addition and a removal).",
+                fr: "Client allemand : les nombres d'une ligne allemande sont comparés comme ceux d'une ligne anglaise (18% de dégâts augmentés contre 10% montre la différence, et non un ajout et une suppression).",
+              },
+              {
+                en: "German client: the elemental damage of a German weapon is told apart (fire, cold, lightning), so its DPS per element is right.",
+                fr: "Client allemand : les dégâts élémentaires d'une arme allemande sont distingués (feu, froid, foudre), pour un DPS par élément juste.",
+              },
+              {
+                en: "German client: the passives an item allocates (Distorted Amulet) are read and can be searched in the price check.",
+                fr: "Client allemand : les passifs alloués par un objet (Distorted Amulet) sont lus et peuvent être cherchés dans la recherche de prix.",
+              },
+            ],
+          },
+          {
+            heading: { en: "Fixes", fr: "Corrections" },
+            items: [
+              {
+                en: "The links of the app (repository, releases, mod data) point to the fork this build comes from.",
+                fr: "Les liens de l'application (dépôt, versions, données de modificateurs) pointent vers le fork dont vient cette version.",
+              },
+            ],
+          },
+        ],
+      },
+
+  {
+        version: "0.4.0",
+        kind: "features",
+        title: { en: "German game client support", fr: "Prise en charge du client allemand" },
+        sections: [
+          {
+            heading: { en: "New", fr: "Nouveau" },
+            items: [
+              {
+                en: "German game client: an item copied in game is read with its German names, modifiers and values.",
+                fr: "Client allemand : un objet copié en jeu est lu avec ses noms, modificateurs et valeurs allemands.",
+              },
+              {
+                en: "German base names, currencies and modifiers are translated when the price check needs the English ones (the price check works with a German item).",
+                fr: "Les noms de base, devises et modificateurs allemands sont traduits quand la recherche de prix a besoin des anglais (la recherche de prix fonctionne avec un objet allemand).",
+              },
+            ],
+          },
+        ],
+      },
+
+  {
+    "version": "0.3.40",
     "kind": "features",
     "title": {
-      "en": "Wealth, screen notes and German client",
-      "fr": "Wealth, notes à l’écran et client allemand",
-      "es": "Wealth, notas en pantalla y cliente alemán"
+      "en": "A quieter theme: Slate and gold",
+      "fr": "Un thème plus sobre : Ardoise et or",
+      "es": "Un tema más sobrio: Pizarra y oro"
     },
     "sections": [
       {
         "items": [
           {
-            "en": "Upstream update: Wealth (currency surveys, local history, divines per hour), the Notepad, screen notes with their own window, the Amethyst and gold theme, relics and gems in the price check, crafting previews, and the Spanish game client.",
-            "fr": "Mise à jour amont : Wealth (relevés de devises, historique local, divines par heure), le Bloc-notes, les notes à l’écran avec leur propre fenêtre, le thème Améthyste et or, les reliques et les gemmes dans la recherche de prix, les aperçus de fabrication et le client espagnol.",
-            "es": "Actualización de upstream: Wealth (consultas de divisas, historial local, divinas por hora), el Bloc de notas, notas en pantalla con su propia ventana, el tema Amatista y oro, reliquias y gemas en la búsqueda de precio, vistas previas de fabricación y el cliente español."
+            "en": "New theme, Slate and gold, for players who find Stained glass too colourful: dark slate with thin gold lines.",
+            "fr": "Nouveau thème, Ardoise et or, pour ceux qui trouvent Vitrail trop coloré : ardoise sombre et fins liserés or.",
+            "es": "Nuevo tema, Pizarra y oro, para quienes encuentran Vidriera demasiado colorido: pizarra oscura con finas líneas doradas."
           },
           {
-            "en": "German client: a desecrated or not-yet-revealed modifier is read, so the Well of Souls shows what it can offer for a German item.",
-            "fr": "Client allemand : un modificateur profané ou non révélé est lu, si bien que le Puits des âmes montre ce qu’il peut offrir pour un objet allemand.",
-            "es": "Cliente alemán: se lee un modificador profanado o no revelado, de modo que el Pozo de las Almas muestra lo que puede ofrecer para un objeto alemán."
-          },
-          {
-            "en": "German client: the resistances, the numbers, the elemental damage and the allocated passives of a German item are read like the English ones.",
-            "fr": "Client allemand : les résistances, les nombres, les dégâts élémentaires et les passifs alloués d’un objet allemand sont lus comme ceux d’un objet anglais.",
-            "es": "Cliente alemán: las resistencias, los números, el daño elemental y los pasivas asignados de un objeto alemán se leen como los de un objeto inglés."
+            "en": "Choose it in Options → Language and window → Theme. Stained glass stays the default.",
+            "fr": "À choisir dans Options → Langue et fenêtre → Thème. Vitrail reste le thème par défaut.",
+            "es": "Se elige en Opciones → Idioma y ventana → Tema. Vidriera sigue siendo el tema predeterminado."
           }
         ]
       }
     ]
   },
-
-  {
-      version: "0.4.1",
-      kind: "features",
-      title: { en: "Upstream update, German client fixes", fr: "Mise à jour amont, correctifs pour le client allemand" },
-      sections: [
-        {
-          heading: { en: "New", fr: "Nouveau" },
-          items: [
-            {
-              en: "Upstream update: the latest LazyPoe2 features are here (comparison with your gear, customizable sections, allocated passives, screen read of the Well of Souls options, and the security work on the windows and the content).",
-              fr: "Mise à jour amont : les dernières fonctionnalités de LazyPoe2 sont là (comparaison avec votre équipement, rubriques personnalisables, passifs alloués, lecture d'écran des options du Puits des Âmes, et le travail sur la sécurité des fenêtres et du contenu).",
-            },
-            {
-              en: "Mod data updated to PoE2 1.0.0.5.3.",
-              fr: "Données de modificateurs mises à jour pour PoE2 1.0.0.5.3.",
-            },
-            {
-              en: "German client: the resistances of a German item are added up in the comparison table, like in English and French.",
-              fr: "Client allemand : les résistances d'un objet allemand sont additionnées dans le tableau de comparaison, comme en anglais et en français.",
-            },
-            {
-              en: "German client: the numbers of a German line are compared like the English ones (18% increased damage against 10% shows the difference, not an addition and a removal).",
-              fr: "Client allemand : les nombres d'une ligne allemande sont comparés comme ceux d'une ligne anglaise (18% de dégâts augmentés contre 10% montre la différence, et non un ajout et une suppression).",
-            },
-            {
-              en: "German client: the elemental damage of a German weapon is told apart (fire, cold, lightning), so its DPS per element is right.",
-              fr: "Client allemand : les dégâts élémentaires d'une arme allemande sont distingués (feu, froid, foudre), pour un DPS par élément juste.",
-            },
-            {
-              en: "German client: the passives an item allocates (Distorted Amulet) are read and can be searched in the price check.",
-              fr: "Client allemand : les passifs alloués par un objet (Distorted Amulet) sont lus et peuvent être cherchés dans la recherche de prix.",
-            },
-          ],
-        },
-        {
-          heading: { en: "Fixes", fr: "Corrections" },
-          items: [
-            {
-              en: "The links of the app (repository, releases, mod data) point to the fork this build comes from.",
-              fr: "Les liens de l'application (dépôt, versions, données de modificateurs) pointent vers le fork dont vient cette version.",
-            },
-          ],
-        },
-      ],
-    },
-
-  {
-      version: "0.4.0",
-      kind: "features",
-      title: { en: "German game client support", fr: "Prise en charge du client allemand" },
-      sections: [
-        {
-          heading: { en: "New", fr: "Nouveau" },
-          items: [
-            {
-              en: "German game client: an item copied in game is read with its German names, modifiers and values.",
-              fr: "Client allemand : un objet copié en jeu est lu avec ses noms, modificateurs et valeurs allemands.",
-            },
-            {
-              en: "German base names, currencies and modifiers are translated when the price check needs the English ones (the price check works with a German item).",
-              fr: "Les noms de base, devises et modificateurs allemands sont traduits quand la recherche de prix a besoin des anglais (la recherche de prix fonctionne avec un objet allemand).",
-            },
-          ],
-        },
-      ],
-    },
 
   {
     "version": "0.3.39",

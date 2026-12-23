@@ -1,10 +1,10 @@
-# German rewards, and the upstream releases 0.3.31 to 0.3.39
+# German rewards, and the upstream releases 0.3.31 to 0.3.40
 
 ## LazyPoe2 DE 0.7.0 — English
 
 - 🇩🇪 **German reward prices**: Options → Experimental → Screen recognition language → Deutsch, then the screen-read shortcut reads the reward list and draws the trade site's prices beside each line, with the quantity. The German names are matched against the English price names of the data, so nothing is guessed.
 - ⌨️ **Read on demand only**: the screen is captured only when you press the shortcut. The labels disappear as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Nothing is captured in the background.
-- ⬆️ **Upstream update**: LazyPoe2 0.3.31 to 0.3.39 — Advanced Crafting and Advanced Trading with saved crafts and trades, amulet instilling, the new Stained glass look, Wealth in 4K and ultrawide, and many fixes.
+- ⬆️ **Upstream update**: LazyPoe2 0.3.31 to 0.3.40 — Advanced Crafting and Advanced Trading with saved crafts and trades, amulet instilling, the Stained glass look, a second sober Slate and gold theme, Wealth in 4K and ultrawide, and many fixes.
 - 📦 The portable edition stays as it is: a ZIP without an installer, with its data in the folder beside the executable.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
@@ -24,6 +24,13 @@ Windows Defender may flag unsigned installers. No blanket false-positive guarant
 - 🔗 The links of the app (repository, releases, mod data) point to the fork this build comes from.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
+
+## LazyPoe2 0.3.40 — Español
+
+**Un tema más sobrio: Pizarra y oro**
+
+- Nuevo tema, Pizarra y oro, para quienes encuentran Vidriera demasiado colorido: pizarra oscura con finas líneas doradas.
+- Se elige en Opciones → Idioma y ventana → Tema. Vidriera sigue siendo el tema predeterminado.
 
 ## LazyPoe2 0.3.39 — Español
 
