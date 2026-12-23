@@ -1,127 +1,159 @@
-import { describe, expect, it, vi } from "vitest";
-// @ts-expect-error Node-only: the test reads the stylesheet from disk
-import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+// @ts-expect-error Node-only: the test reads the stylesheets from disk
+import { readFileSync, readdirSync } from "node:fs";
 import { applyStartupTheme, applyTheme, normalizeTheme, THEME_CACHE_KEY } from "./theme";
-import { applyChanges } from "./settings";
+import { applyChanges, applyTextColors, chosenBestColor, chosenColor, DEFAULT_TEXT_COLORS } from "./settings";
+import { CALM_PANE, contrast, LIT_PANE, luminance, MIN_CONTRAST, RAISED_PANE, readable } from "./readable-color";
+
 // From disk: Vite gives CSS imported with ?raw as an empty string in tests.
-const themeCss: string = readFileSync(new URL("./theme.css", import.meta.url), "utf8");
+const read = (file: string): string => readFileSync(new URL(file, import.meta.url), "utf8");
+const themeCss = read("./theme.css");
+const glassCss = read("./glass.css");
+const vues: string[] = ["./components/", "./views/"].flatMap((dir) => (readdirSync(new URL(dir, import.meta.url)) as string[]).filter((f) => f.endsWith(".vue")).map((f) => dir + f));
+const styleOf = (file: string) => [...read(file).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** The colours of a theme: the main ones, then its own over them. */
+function colours(theme?: string): Record<string, string> {
+  const block = (selector: string) => themeCss.split(`\n${selector} {`)[1]?.split("\n}")[0] ?? "";
+  const list = (css: string) => Object.fromEntries([...css.matchAll(/--([\w-]+): (#[0-9a-f]{6})\b/g)].map((m) => [m[1], m[2]]));
+  return { ...list(block(":root")), ...(theme ? list(block(`:root[data-theme="${theme}"]`)) : {}) };
+}
+const THEMES = [undefined, "amethyst", "minimal"];
+const ROLES = ["defence", "implicit", "prefix", "suffix", "plain"];
+
 describe("theme persistence", () => {
- it("switches repeatedly and restores the exact Original attribute state", () => {
-  const dataset: Record<string, string> = {};
-  vi.stubGlobal("document", { documentElement: { dataset } });
-  try {
-   applyTheme("amethyst");
-   expect(dataset.theme).toBe("amethyst");
-   applyTheme("minimal");
-   expect(dataset).toEqual({});
-   applyTheme("amethyst");
-   applyTheme("future");
-   expect(dataset).toEqual({ theme: "amethyst" });
-  } finally { vi.unstubAllGlobals(); }
- });
- it("paints a new window with the last saved theme before the settings load", () => {
-  const dataset: Record<string, string> = {};
-  const stored = new Map<string, string>();
-  vi.stubGlobal("document", { documentElement: { dataset } });
-  vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
-  try {
-   applyStartupTheme(); // Nothing remembered yet: the main theme, like the settings default.
-   expect(dataset.theme).toBe("amethyst");
-   applyTheme("minimal"); // Settings loaded in one window…
-   expect(stored.get(THEME_CACHE_KEY)).toBe("minimal");
-   dataset.theme = "amethyst"; // …a window opened later starts on Minimal, not Amethyst.
-   applyStartupTheme();
-   expect(dataset).toEqual({});
-   stored.set(THEME_CACHE_KEY, "future");
-   applyStartupTheme();
-   expect(dataset.theme).toBe("amethyst");
-  } finally { vi.unstubAllGlobals(); }
- });
- it("still applies the theme when local storage is unavailable", () => {
-  const dataset: Record<string, string> = {};
-  vi.stubGlobal("document", { documentElement: { dataset } });
-  vi.stubGlobal("localStorage", { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } });
-  try {
-   applyStartupTheme();
-   expect(dataset.theme).toBe("amethyst");
-   applyTheme("minimal");
-   expect(dataset).toEqual({});
-  } finally { vi.unstubAllGlobals(); }
- });
- it("keeps the overlay and price labels windows transparent in Amethyst", () => {
-  const css = themeCss;
-  for (const rule of css.match(/^:root\[data-theme="amethyst"\][^{\s]*\s*\{[^}]*\}/gm) ?? []) {
-   if (/background/.test(rule)) expect(rule).toMatch(/:not\(\.overlay\):not\(\.labels\)/);
-  }
- });
- it("leaves Minimal untouched: every rule waits for the Amethyst attribute", () => {
-  const css = themeCss.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*\{/g, "");
-  const selectors = (css.match(/[^{}]+(?=\{)/g) ?? []).flatMap((list: string) => {
-   const out = [""];
-   let depth = 0;
-   for (const c of list) {
-    if (c === "(") depth++;
-    if (c === ")") depth--;
-    if (c === "," && depth === 0) out.push(""); else out[out.length - 1] += c;
-   }
-   return out.map((s) => s.trim()).filter(Boolean);
+  const root = (dataset: Record<string, string>) => vi.stubGlobal("document", { documentElement: { dataset } });
+  it("switches repeatedly; Stained glass is the page without any attribute", () => {
+    const dataset: Record<string, string> = {};
+    root(dataset);
+    for (const theme of ["amethyst", "minimal", "amethyst"]) {
+      applyTheme(theme);
+      expect(dataset).toEqual({ theme });
+    }
+    applyTheme("glass");
+    expect(dataset).toEqual({});
+    applyTheme("minimal");
+    applyTheme("future");
+    expect(dataset).toEqual({});
   });
-  expect(selectors.length).toBeGreaterThan(10);
-  for (const selector of selectors) expect(selector).toMatch(/^:root\[data-theme="amethyst"\]/);
- });
- it("paints no grey field behind the title bar controls, but keeps their hover", () => {
-  expect(themeCss).toContain(`:root[data-theme="amethyst"] .titlebar .buttons button:not(:hover) { background-color:transparent; }`);
-  expect(themeCss).toMatch(/\.titlebar \.buttons button\.close:hover \{ background-color:#b3302a; \}/);
- });
- it("scales the art to windows wider than it, so its own left edge never shows as a border", () => {
-  // The texture is 1672×941: past that ratio, height-only sizing left a seam inside two-column items.
-  expect(themeCss).toMatch(/@media \(min-aspect-ratio: 1672\/941\) \{\s*:root\[data-theme="amethyst"\] :is\(\.window, \.panel\):not\(\.panel \.panel\):not\(\.window \.panel\) \{ background-size:cover !important; \}/);
-  // One rune: the panel and the item name's bar draw the same art, anchored to the window.
-  expect(themeCss.match(/amethyst-rune-texture\.png/g)).toHaveLength(3);
-  expect(themeCss).toMatch(/background-repeat:no-repeat !important/);
- });
- it("keeps the item colour in the title bar, see-through so the art stays visible", () => {
-  const rule = /\.panel\[style\*="--head-tint"\] \.item-head \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
-  expect(rule).toMatch(/--tint:color-mix\(in srgb, var\(--head-tint\) 32%, transparent\)/);
-  expect(rule).toMatch(/background:var\(--tint\)/);
- });
- it("keeps overlay text and controls inside the artwork's own frame", () => {
-  // Frame of the 1672x941 texture: 14px from the top, 16px from the right and bottom (texture pixels).
-  const panel = /:root\[data-theme="amethyst"\]\.overlay \.panel \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
-  expect(panel).toContain("--art-top:calc(max(100vh, 340px) * 16 / 941)");
-  expect(panel).toContain("--art-side:calc(max(100vh, 340px) * 18 / 941)");
-  expect(panel).toContain("padding:calc(0.6rem + var(--art-top)) calc(0.8rem + var(--art-side)) calc(0.6rem + var(--art-side)) calc(0.8rem + var(--art-left))");
-  // Wider than the art: its left edge and top-left flourish show, scaled to the width.
-  expect(themeCss).toContain(".overlay .panel { --art-top:calc(100vw * 30 / 1672); --art-side:calc(100vw * 18 / 1672); --art-left:calc(100vw * 38 / 1672); }");
-  // The sticky name moves by exactly the extra padding, so it still reaches the window edge.
-  const head = /\.overlay \.panel \.item-head \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
-  expect(head).toContain("top:calc(-0.6rem - var(--art-top))");
-  expect(head).toContain("margin-top:calc(-0.45rem - var(--art-top))");
-  expect(head).toContain("padding-top:calc(0.45rem + var(--art-top))");
- });
- it("hides what scrolls under the item's name with the very art behind it, tint on top", () => {
-  // Same image, size and place as the panel, both anchored to the window: the bar shows exactly
-  // the art behind it, so it looks see-through while hiding the lines scrolling under it.
-  expect(themeCss).toContain(':root[data-theme="amethyst"].overlay .panel { background-attachment:fixed !important; }');
-  const bar = /\.overlay \.panel \.item-head \{\s*background-color:#101013;([^}]*)\}/.exec(themeCss)?.[1] ?? "";
-  for (const part of ['background-image:url("./assets/amethyst-rune-texture.png")', "background-attachment:fixed", "background-size:auto max(100%, 340px)", "background-position:top right"]) expect(bar).toContain(part);
-  const tinted = /\.overlay \.panel\[style\*="--head-tint"\] \.item-head \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
-  expect(tinted).toContain('background-image:linear-gradient(to bottom, var(--tint) 0%, color-mix(in srgb, var(--tint) 55%, transparent) 45%, transparent 100%), url("./assets/amethyst-rune-texture.png")');
-  expect(tinted).toContain("background-attachment:scroll, fixed");
-  // Wider than the art, both cover the window the same way.
-  expect(themeCss).toMatch(/\.overlay \.panel \.item-head \{ background-size:cover; \}/);
-  expect(themeCss).toMatch(/\.overlay \.panel\[style\*="--head-tint"\] \.item-head \{ background-size:100% 100%, cover; \}/);
- });
- it("defaults missing and unknown values to Amethyst", () => {
-  for (const value of [undefined, null, "", "future", "original", "obsidian"]) expect(normalizeTheme(value)).toBe("amethyst");
- });
- it("keeps an explicit Minimal choice and migration marker while preserving custom styles", () => {
-  const before = { theme: "minimal", themeMigrated: true, noteDetails: [{ color: "#123456" }], textColors: { currentMods: "#abcdef" } };
-  const saved = JSON.parse(JSON.stringify(applyChanges(before, { theme: "amethyst" })));
-  expect(normalizeTheme(saved.theme)).toBe("amethyst");
-  expect(saved.themeMigrated).toBe(true);
-  expect(saved.noteDetails).toEqual(before.noteDetails);
-  expect(saved.textColors).toEqual(before.textColors);
-  expect(normalizeTheme(applyChanges(saved, { theme: "minimal" }).theme)).toBe("minimal");
- });
+  it("paints a new window with the last saved theme before the settings load", () => {
+    const dataset: Record<string, string> = {};
+    const stored = new Map<string, string>();
+    root(dataset);
+    vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
+    applyStartupTheme(); // Nothing remembered yet: the main theme, like the settings default.
+    expect(dataset).toEqual({});
+    applyTheme("minimal"); // Settings loaded in one window…
+    expect(stored.get(THEME_CACHE_KEY)).toBe("minimal");
+    delete dataset.theme; // …a window opened later starts on Minimal.
+    applyStartupTheme();
+    expect(dataset.theme).toBe("minimal");
+    stored.set(THEME_CACHE_KEY, "future");
+    applyStartupTheme();
+    expect(dataset).toEqual({});
+  });
+  it("still applies the theme when local storage is unavailable", () => {
+    const dataset: Record<string, string> = {};
+    root(dataset);
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } });
+    applyStartupTheme();
+    expect(dataset).toEqual({});
+    applyTheme("minimal");
+    expect(dataset.theme).toBe("minimal");
+  });
+  it("defaults missing and unknown values to Stained glass, and keeps the others", () => {
+    for (const value of [undefined, null, "", "future", "original", "obsidian"]) expect(normalizeTheme(value)).toBe("glass");
+    for (const value of ["glass", "amethyst", "minimal"]) expect(normalizeTheme(value)).toBe(value);
+  });
+  it("keeps the migration markers, notes and colours when the theme changes", () => {
+    const before = { theme: "minimal", themeMigrated: true, glassMigrated: true, noteDetails: [{ color: "#123456" }], textColors: { currentMods: "#abcdef" } };
+    const saved = JSON.parse(JSON.stringify(applyChanges(before, { theme: "amethyst" })));
+    expect(saved).toEqual({ ...before, theme: "amethyst" });
+  });
+});
+
+describe("one shared style", () => {
+  it("has no colour of its own in any window: only the variables of theme.css", () => {
+    expect(vues.length).toBeGreaterThan(50);
+    for (const file of vues) expect(styleOf(file).match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi), file).toBeNull();
+  });
+  it("only uses variables that exist", () => {
+    const known = new Set([...`${themeCss}${glassCss}`.matchAll(/(?:@property |[\s{;])--([\w-]+)/g)].map((m) => m[1]));
+    for (const file of vues) {
+      const text = read(file);
+      for (const m of text.matchAll(/["'\s{;]--([\w-]+)["']?:/g)) known.add(m[1]);
+      for (const m of styleOf(file).matchAll(/var\(--([\w-]+)\)/g)) expect(known.has(m[1]) || m[1] === "removed-line", `${file}: --${m[1]}`).toBe(true);
+    }
+  });
+  it("only changes colours and the header's art in the other themes, never a shape or a place", () => {
+    const rest = themeCss.split(':root[data-theme="amethyst"] {')[1];
+    for (const m of rest.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([\w-]+):\s/g)) expect(m[1]).toMatch(/^--/);
+  });
+  it("stays light: no blur, no endless animation, nothing loaded from the internet", () => {
+    const css = [themeCss, glassCss, read("./fonts.css"), ...vues.map(styleOf)].join("\n");
+    expect(css).not.toMatch(/blur\(|infinite|url\(["']?https?:/);
+  });
+});
+
+describe("contrast", () => {
+  it.each(THEMES)("reaches 4.5:1 for every text on every pane (%s)", (theme) => {
+    const c = colours(theme);
+    const pairs: [string, string][] = [];
+    const on = (panes: string[], texts: string[]) => panes.forEach((p) => texts.forEach((t) => pairs.push([t, p])));
+    on(["lead-solid", "pane-solid", "page", "raised"], ["text", "text2", "muted", "accent", "good", "warn", "bad", "info", "link", "fractured", "abyssal", "chaos", "current-mods", "possible-mods", "can-roll", "destructive"]);
+    on(["field"], ["text", "text2", "muted", "warn", "good"]);
+    on(["btn", "btn-hover"], ["text"]);
+    on(["btn", "btn-off"], ["muted", "accent"]);
+    on(["sel", "accent"], ["sel-ink"]);
+    on(["main1", "main2", "accent"], ["main-ink"]);
+    for (const role of ROLES) {
+      on([role], [`${role}-text`, "text", "text2", "muted", "current-mods", "destructive", "good", "warn", "bad"]);
+      on([`${role}-lit`], ["text", "text2", "current-mods-lit"]);
+    }
+    on(["warn-pane"], ["warn-text", "text", "warn"]);
+    on(["bad-pane", "close"], ["bad-text"]);
+    on(["good-pane"], ["text", "text2", "good"]);
+    on(["info-pane"], ["text", "text2", "accent"]);
+    on(["head-solid"], ["text", "text2"]);
+    on(["disc"], ["text", "bad"]);
+    for (const [text, pane] of pairs) {
+      expect(c[text], text).toBeTruthy();
+      expect(c[pane], pane).toBeTruthy();
+      expect(contrast(c[text], c[pane]), `${text} on ${pane}`).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    }
+    // The rim of a field or of a ticked row: 3:1, as for any control.
+    for (const pane of ["pane-solid", "page", "raised"]) expect(contrast(c.line2, c[pane]), pane).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("the user's own colours", () => {
+  const applied = (textColors: Partial<typeof DEFAULT_TEXT_COLORS>) => {
+    const style = new Map<string, string>();
+    vi.stubGlobal("document", { documentElement: { style: { setProperty: (k: string, v: string) => void style.set(k, v), removeProperty: (k: string) => void style.delete(k) } } });
+    applyTextColors(textColors as typeof DEFAULT_TEXT_COLORS);
+    return style;
+  };
+  it("measures readability against the lightest panes of every theme", () => {
+    const lightest = (names: string[]) => Math.max(...THEMES.flatMap((t) => names.map((n) => luminance(colours(t)[n]))));
+    expect(Math.max(luminance(RAISED_PANE), luminance(CALM_PANE))).toBeCloseTo(lightest(["pane-solid", "raised", ...ROLES]), 5);
+    expect(luminance(LIT_PANE)).toBeGreaterThanOrEqual(lightest(ROLES.map((r) => `${r}-lit`)) - 1e-6);
+  });
+  it("leaves the theme's colours to those who never chose one, and never touches the settings", () => {
+    const saved = Object.freeze({ ...DEFAULT_TEXT_COLORS });
+    expect(applied(saved).size).toBe(0);
+    expect(chosenColor("currentMods", "#8888FF")).toBeUndefined();
+    expect(chosenBestColor("#2FD6A6")).toBeUndefined();
+    expect(chosenBestColor("#ff0000")).toBe("#ff0000");
+  });
+  it("shows a chosen colour as it is when it can be read, lighter in the same hue when it can't", () => {
+    expect(applied({ canRoll: "#ffe08a" }).get("--can-roll")).toBe("#ffe08a");
+    const style = applied({ currentMods: "#5a2bd0", destructive: "#8a1010", priceBars: "#101010" });
+    for (const name of ["--current-mods", "--destructive"]) expect(contrast(style.get(name)!, RAISED_PANE), name).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(contrast(style.get("--current-mods-lit")!, LIT_PANE)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(style.get("--price-bars")).toBe("#101010"); // A bar isn't read.
+    expect(readable("#000000")).toMatch(/^#[0-9a-f]{6}$/);
+    expect(readable("var(--accent)")).toBe("var(--accent)");
+  });
 });

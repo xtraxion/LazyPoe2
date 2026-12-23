@@ -1,9 +1,12 @@
 // Price check: the item as rows you can tick (its modifiers, the totals the trade site adds up,
 // its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
-// Only a link: the browser runs the search, so LazyPoe2 sends no request to the trade site itself.
+// Here only the search is built: TradePanel.vue sends it (trade_search), or opens it in the browser.
 
+import skillsFr from "../data/granted-skills-fr.json";
+import tradeData from "../data/trade-data.json";
 import { classLabel, statKey } from "./french";
-import type { Defences, GameLanguage, ParsedItem } from "./parser";
+import { readInstilled } from "./instilling";
+import { grantedSkill, type Defences, type GameLanguage, type ParsedItem } from "./parser";
 import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possible-mods";
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
@@ -17,6 +20,8 @@ export interface TradeOptions {
   sameBase: boolean;
   /** Only items of this rarity (not uniques: "any"); set in the panel. */
   rarity?: SearchRarity;
+  /** Corrupted, Mirrored…: with, without, or either; set in the panel (all "any" at first). */
+  states?: ItemStates;
   /** The rarity searched at first: none (every rarity but unique) or the item's own. */
   rarityFilter: RarityFilter;
   /** Only items needing at most this character level (levelling gear); set in the panel. */
@@ -54,6 +59,22 @@ export const startRarity = (item: ParsedItem, filter: RarityFilter | undefined):
 /** The rarity searched at first: the item's own. */
 export const itemRarity = (item: ParsedItem): SearchRarity =>
   item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
+
+/** What was done to an item for good, each a filter of the trade site ("misc_filters"). */
+export type ItemState = "corrupted" | "mirrored" | "sanctified" | "fractured_item";
+export type StateChoice = "any" | "true" | "false";
+export type ItemStates = Record<ItemState, StateChoice>;
+export const ITEM_STATES: { id: ItemState; label: string }[] = [
+  { id: "corrupted", label: "Corrupted" },
+  { id: "mirrored", label: "Mirrored" },
+  { id: "sanctified", label: "Sanctified" },
+  { id: "fractured_item", label: "Fractured" },
+];
+/** The states searched at first: no item is left out, whatever the state of the copied one. Only the
+ *  user filters them. */
+export const startStates = (): ItemStates => ({ corrupted: "any", mirrored: "any", sanctified: "any", fractured_item: "any" });
+/** The states a gem can be filtered by. */
+export const GEM_STATES = ITEM_STATES.filter((s) => s.id === "corrupted");
 export type UniqueTicks = "rolled" | "all" | "none";
 export type StartTicks = "settings" | "all" | "none";
 /** Defences (Armour, Evasion, Energy Shield), resistance, life and attribute totals, Total / Physical / Elemental DPS. */
@@ -145,7 +166,7 @@ const COPIED_CATEGORIES = new Map(Object.entries(CATEGORIES).map(([cls, category
 /** Shown instead of searching for an item whose base and kind are both unknown. */
 export const UNKNOWN_BASE = "LazyPoe2 doesn't know this item's base type, so no search was sent.";
 
-export type RowGroup = "weapon" | "defence" | "total" | "implicit" | "prefix" | "suffix" | "unique" | "skill" | "rune";
+export type RowGroup = "weapon" | "defence" | "total" | "socket" | "implicit" | "prefix" | "suffix" | "unique" | "enchant" | "skill" | "rune";
 
 /** One thing the search can ask for. */
 export interface TradeRow {
@@ -281,6 +302,38 @@ function statId(english: string, kind: "explicit" | "implicit" | "rune", local: 
   return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign, ...(alts ? { alts } : {}) };
 }
 
+/** The trade site's enchantments by text (see statKey), without the passives; `local`: its "(Local)" ones. */
+let enchantStats: { global: Map<string, string>; local: Map<string, string> } | undefined;
+function readEnchantStats() {
+  const group = tradeData.statGroups.findIndex((g) => g.id === "enchant");
+  const found = { global: new Map<string, string>(), local: new Map<string, string>() };
+  for (const [id, text, groups] of tradeData.stats as [string, string, number[]][]) {
+    if (!groups.includes(group) || id.includes("|")) continue;
+    const local = / \(Local\)$/.test(text);
+    found[local ? "local" : "global"].set(statKey(text.replace(/ \(Local\)$/, "")), `enchant.${id}`);
+  }
+  return found;
+}
+/** Enchantments the trade site lists under their other number only. */
+const ENCHANT_NUMBER: Record<string, string> = {
+  "bow attacks fire an additional arrow": "bow attacks fire # additional arrows",
+  "charms gain # charges per second": "charms gain # charge per second",
+};
+/** An enchantment's stat: an instilled passive (by its number in the tree), or a corruption's. */
+function enchantId(line: string, english: string, local: boolean): { id?: string; sign: number; alts?: string[] } {
+  const instilled = readInstilled(line);
+  if (instilled) {
+    // Two passives can have the same name: either one may be the item's.
+    const [id, ...alts] = instilled.passives.map((p) => `enchant.stat_2954116742|${p.skill}`);
+    return { id, sign: 1, ...(alts.length ? { alts } : {}) };
+  }
+  const stats = (enchantStats ??= readEnchantStats());
+  const find = (key: string) => (local ? stats.local.get(key) ?? stats.global.get(key) : stats.global.get(key) ?? stats.local.get(key));
+  const key = ENCHANT_NUMBER[english] ?? english;
+  if (find(key)) return { id: find(key), sign: 1 };
+  return { id: find(key.replace(/\breduced\b/, "increased").replace(/\bless\b/, "more")), sign: -1 };
+}
+
 /** Relic lines the trade site lists under their singular text only. */
 const RELIC_SINGULAR: Record<string, string> = {
   "# additional rooms are revealed on the trial map": "an additional room is revealed on the trial map",
@@ -378,7 +431,7 @@ export function englishText(line: string, data: ModData): string {
 export function addedElemental(item: ParsedItem, data: ModData): Partial<Record<Element, Range>> {
   const out: Partial<Record<Element, Range>> = {};
   for (const line of [...item.mods.flatMap((m) => m.lines), ...item.runes, ...item.enchants]) {
-    const element = /^adds # to # (fire|cold|lightning) damage$/.exec(englishStat(line, data, item.language))?.[1] as Element | undefined;
+    const element = /^adds # to # (fire|cold|lightning) damage$/.exec(englishStat(line, data))?.[1] as Element | undefined;
     // The values, without their ranges: "Adds 9(5-9) to 9(9-15) Fire Damage".
     const [low, high] = (line.replace(/\([^)]*\)/g, "").match(/\d+/g) ?? []).map(Number);
     if (element && high !== undefined) out[element] = [(out[element]?.[0] ?? 0) + low, (out[element]?.[1] ?? 0) + high];
@@ -415,9 +468,6 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     (tags.includes("shield") && /\bblock chance\b/.test(english));
   const unique = item.rarity === "Unique";
   const unknown: string[] = [];
-  // A translated item's stat lines are in the game's language, the trade site's stat ids are
-  // English: the German texts are mapped like the French and Spanish ones.
-  const toEnglish = item.language === "de" ? data.de?.toEnglish : item.language === "es" ? data.es?.toEnglish : data.fr?.toEnglish;
 
   // Every stat line; the same stat on several modifiers (a hybrid and a pure one) is one row.
   const lines: StatLine[] = [];
@@ -426,13 +476,13 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       mod.kind === "implicit" ? "implicit" : mod.kind === "prefix" || mod.kind === "suffix" || mod.kind === "unique" ? mod.kind : undefined;
     if (!group) return;
     const joined = mod.lines.join(" ");
-    const modLines = toEnglish?.[statKey(joined)] ? [joined] : mod.lines;
+    const modLines = data.de?.toEnglish[statKey(joined)] || data.es?.toEnglish[statKey(joined)] || data.fr?.toEnglish[statKey(joined)] ? [joined] : mod.lines;
     modLines.forEach((line, l) => {
       // "(implicit)", "(rune)"…, and " — Unscalable Value" (a unique's fixed line): added by the game.
       const bare = line
         .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
         .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-      const english = toEnglish?.[statKey(bare)] ?? statKey(bare).replace(/\u2019/g, "'");
+      const english = data.de?.toEnglish[statKey(bare)] ?? data.es?.toEnglish[statKey(bare)] ?? data.fr?.toEnglish[statKey(bare)] ?? statKey(bare).replace(/\u2019/g, "'");
       const { id, sign, alts } = relic ? relicStatId(english, data) : statId(english, /^allocates /.test(english) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) unknown.push(line);
@@ -451,16 +501,19 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
 
   // Granted skills (their level) and socketed runes: shown with the modifiers, searched if ticked.
   // Keys: the line's place in its own list (compare-effects.ts finds the lines again with them).
-  const extra = (prefix: string, group: "skill" | "rune", list: string[] | undefined, kind: "explicit" | "rune") =>
+  const extra = (prefix: string, group: "skill" | "rune" | "enchant", list: string[] | undefined, kind: "explicit" | "rune" | "enchant") =>
     (list ?? []).forEach((line, l) => {
-      const english = toEnglish?.[statKey(line)] ?? statKey(line).replace(/’/g, "'");
-      const { id, sign } = relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
-      const { value } = lineValue(line);
+      const skill = group === "skill" && item.language === "fr" ? skillsFr.skills[grantedSkill(line)?.name.toLowerCase().replace(/’/g, "'") as keyof typeof skillsFr.skills] : undefined;
+      const english = skill ? `grants skill: level # ${skill.toLowerCase()}` : data.de?.toEnglish[statKey(line)] ?? data.es?.toEnglish[statKey(line)] ?? data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
+      const { id, sign, alts } = kind === "enchant" ? enchantId(line, english, localStat(english)) : relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
+      const { value, range } = lineValue(line);
       if (!id) return unknown.push(line);
-      lines.push({ key: `${prefix}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined });
+      const more = kind === "enchant" ? { range, alts, reduced: sign < 0 } : {};
+      lines.push({ key: `${prefix}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, ...more });
     });
   // Allocations use the official explicit stat with a discrete option, never an invented ID.
   extra("alloc", "skill", item.allocations, "explicit");
+  extra("ench", "enchant", item.enchants, "enchant");
   extra("skill", "skill", item.grantedSkills, "explicit");
   extra("rune", "rune", item.runes, "rune");
 
@@ -561,6 +614,13 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     rows.push(row);
   }
 
+  // The copy counts the sockets without saying which hold a Socket-Bound augment: only the site's
+  // total counts those, so both filters are offered with the same number.
+  if (item.augmentSockets) {
+    for (const [id, label] of [["total_augment_sockets", "Total Augment Sockets"], ["rune_sockets", "Augmentable Sockets"]] as const)
+      rows.push({ key: `s-${id}`, group: "socket", label, target: { kind: "equipment", id }, value: item.augmentSockets });
+  }
+
   rows.push(...modRows);
   return { rows, unknown, base, resolved, searchable: resolved || !!category || !!item.gem, category, unique };
 }
@@ -603,7 +663,7 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       const ticks = preset === "exact" ? "all" : (options.uniqueTicks ?? "rolled");
       // Its implicits too: a unique's implicit can be rolled ("Has 1(1-2) Charm Slot").
       const line = (x: TradeRow) =>
-        (x.group === "unique" || x.group === "implicit") &&
+        (x.group === "unique" || x.group === "implicit" || (x.group === "enchant" && preset === "exact")) &&
         (ticks === "all" || (ticks === "rolled" && !!x.range && x.range[0] !== x.range[1]));
       // Totals, defences and DPS follow the same option as on other items.
       checked = r.parts ? totalTicked(r, line) : line(r) && ownRow(r);
@@ -614,6 +674,9 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
         checked = ownRow(r) && wanted(r);
       } else if (r.group === "skill" && r.target.id.includes("|")) {
         checked = true;
+      } else if (r.group === "enchant") {
+        // Added to the item after it dropped, and few share it: up to the user, unless everything is asked.
+        checked = preset === "exact" && ownRow(r);
       } else if (r.group === "implicit") {
         // With any base of its kind, the implicit tells items apart (Immune to Bleeding…).
         checked = ownRow(r) && !options.sameBase;
@@ -625,6 +688,8 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       if (options.startTicks === "all") checked = true;
       if (options.startTicks === "none") checked = false;
     }
+    // Sockets: always up to the user, whatever the preset and the options tick.
+    if (r.group === "socket") checked = false;
     if (r.flag) {
       picks[r.key] = { checked };
       continue;
@@ -639,8 +704,13 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
 
 /** The trade site search for the ticked rows. */
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
-  if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType);
+  if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType,options.states?.corrupted);
   const filters: object[] = [];
+  /** A stat with a choice ("Allocates …") is asked by its option, not by a value. */
+  const statFilter = (target: string, value: object) => {
+    const [id, option] = target.split("|");
+    return { id, value: option === undefined ? value : { option: Number(option) }, disabled: false };
+  };
   const either: object[] = [];
   const equipment: Record<string, { min?: number; max?: number }> = {};
   for (const r of found.rows) {
@@ -651,24 +721,22 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     if (p.max !== undefined && Number.isFinite(p.max)) value.max = p.max;
     if (r.target.kind === "equipment") equipment[r.target.id] = value;
     else if (r.target.alts)
-      either.push({ type: "count", value: { min: 1 }, filters: [r.target.id, ...r.target.alts].map((id) => ({ id, value, disabled: false })) });
-    else {
-      const [id, option] = r.target.id.split("|");
-      filters.push({ id, value: option === undefined ? value : { option: Number(option) }, disabled: false });
-    }
+      either.push({ type: "count", value: { min: 1 }, filters: [r.target.id, ...r.target.alts].map((id) => statFilter(id, value)) });
+    else filters.push(statFilter(r.target.id, value));
   }
   const byCategory = !!found.category && (!found.resolved || (!found.unique && !options.sameBase));
   const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
   const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
   if (byCategory) typeFilters.category = { option: found.category };
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
+  const states = { ...startStates(), ...options.states };
+  const asked = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
   const query: Record<string, unknown> = {
     status: { option: status },
     stats: [{ type: "and", filters }, ...either],
     filters: {
       type_filters: { filters: { ...typeFilters, ...(Number.isInteger(options.minItemLevel) && options.minItemLevel! >= 1 && options.minItemLevel! <= 100 ? { ilvl: { min: options.minItemLevel } } : {}) } },
-      // Corruption changes what an item can still become: search the same state.
-      misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" } } },
+      ...(asked.length ? { misc_filters: { filters: Object.fromEntries(asked) } } : {}),
       ...(options.maxRequiredLevel ? { req_filters: { filters: { lvl: { max: options.maxRequiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },

@@ -1,10 +1,10 @@
 // French and Spanish game clients: resolve localized bases and mods to canonical English.
 // The FrenchData/resolveFrench names remain for compatibility with existing callers.
-// Texts come from Exiled Exchange 2's data (MIT), built from the game and the official trade API.
+// Texts come from Exiled Exchange 2's data (MIT), built from the game and the official trade site.
 
 import type { ParsedItem } from "./parser";
+import { canSpawn, type ModData } from "./possible-mods";
 import { classLabel, familyOf, statKey, values } from "./locale";
-import type { ModData } from "./possible-mods";
 
 export { classLabel, statKey };
 
@@ -42,10 +42,13 @@ export function resolveFrench(item: ParsedItem, data: ModData): ParsedItem {
   item.baseType = base;
   item.itemClass = classLabel(data.bases[base]?.itemClass ?? item.itemClass);
   const pool = [...data.mods, ...data.desecrated];
+  // The copied tier counts the tiers of this base: boots have fewer than a body armour.
+  const own = pool.filter((d) => canSpawn(d, data.bases[base]));
   for (const mod of item.mods) {
     if (mod.kind !== "prefix" && mod.kind !== "suffix") continue;
     const keys = mod.lines.map((l) => fr.toEnglish[statKey(l)] ?? statKey(l));
-    const family = familyOf(pool, mod.kind, keys);
+    const ofBase = familyOf(own, mod.kind, keys);
+    const family = ofBase.length ? ofBase : familyOf(pool, mod.kind, keys);
     const def = mod.tier ? family[mod.tier - 1] : family[0];
     if (def) mod.name = def.name;
   }

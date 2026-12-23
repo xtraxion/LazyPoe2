@@ -16,8 +16,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT}
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW,
     WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP,
-    WM_XBUTTONDOWN, WM_XBUTTONUP,
+    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
+    WM_MOUSEHWHEEL, WM_MOUSEWHEEL,
 };
 
 use crate::{debug, overlay};
@@ -32,11 +32,15 @@ pub enum Action {
     CloseOverlay,
     ShowWindow,
     Notepad,
+    /// Mod check that opens Advanced Crafting in the overlay (a simulation: nothing is crafted).
+    AdvancedCrafting,
+    /// Mod check that opens Advanced Trading in the overlay, with or without an item.
+    AdvancedTrading,
     /// Mod check that shows the price check in the overlay.
     TradeSearch,
     /// Mod check that opens the item's search on the trade site, in the browser.
     TradeSite,
-    /// Chat command /hideout (opt-in, against GGG's one-action rule: see chat_command.rs).
+    /// Chat command /hideout (opt-in: see chat_command.rs).
     Hideout,
     /// Reads the modifiers on screen (OCR); sends nothing to the game.
     ScreenRead,
@@ -48,6 +52,8 @@ pub enum Action {
 #[derive(Default)]
 pub struct Registered(Mutex<Vec<(Shortcut, Action)>>);
 
+/// None: a mouse button, or a key the plugin doesn't know (the ! of an AZERTY keyboard, the < of
+/// European ones…), handled by the keyboard hook.
 fn to_shortcut(binding: &Binding) -> Option<Shortcut> {
     if binding.is_mouse() || !binding.is_set() {
         return None;
@@ -76,6 +82,8 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
             active.push((shortcuts.trade_search, Action::TradeSearch));
             active.push((shortcuts.trade_site, Action::TradeSite));
             active.push((shortcuts.compare, Action::Compare));
+            active.push((shortcuts.advanced_crafting, Action::AdvancedCrafting));
+            active.push((shortcuts.advanced_trading, Action::AdvancedTrading));
             if current.screen_read {
                 active.push((shortcuts.screen_read, Action::ScreenRead));
             }
@@ -105,6 +113,8 @@ pub fn run_action(app: &AppHandle, action: Action) {
         Action::TradeSearch => crate::on_mod_check(app, true, crate::Trade::Panel),
         Action::TradeSite => crate::on_mod_check(app, false, crate::Trade::Site),
         Action::Compare => crate::on_mod_check(app, true, crate::Trade::Compare),
+        Action::AdvancedCrafting => crate::on_mod_check(app, true, crate::Trade::Craft),
+        Action::AdvancedTrading => crate::on_mod_check(app, true, crate::Trade::Advanced),
         Action::ScreenRead => crate::on_screen_read(app),
         Action::Hideout => {
             debug::line("[chat] /hideout pressed");
@@ -114,7 +124,7 @@ pub fn run_action(app: &AppHandle, action: Action) {
                 }
             });
         }
-        Action::CloseOverlay => overlay::hide(app),
+        Action::CloseOverlay => overlay::hide(app, "its close shortcut"),
         Action::Notepad => {
             crate::tray::show_main_window(app);
             let _ = app.emit_to("main", "open-notepad", ());
@@ -230,28 +240,24 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             _ => None,
         };
         let injected = info.flags & LLMHF_INJECTED != 0;
+        if !injected && matches!(msg, WM_MOUSEWHEEL | WM_MOUSEHWHEEL) {
+            crate::labels::note_input();
+        }
         if !injected {
             if let Some(button) = button {
                 let action = active_bindings(app)
                     .into_iter()
                     .find(|(b, _)| b.code == button && modifiers_match(b))
                     .map(|(_, a)| a);
+                if action != Some(Action::ScreenRead) {
+                    crate::labels::note_input();
+                }
                 if let Some(action) = action {
                     debug::line(format!("[keys] mouse button {button} -> {action:?} (the click is kept from other apps)"));
                     SWALLOW_UP.fetch_or(mouse_bit(button), Ordering::SeqCst);
                     let app = app.clone();
                     std::thread::spawn(move || run_action(&app, action));
                     return LRESULT(1);
-                }
-                // The click reaches the game: the page under the price labels may have
-                // changed, so they go.
-                if is_game_focused() {
-                    crate::labels::note_input();
-                }
-            } else if msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL {
-                // Scrolling in the game changes the page too.
-                if is_game_focused() {
-                    crate::labels::note_input();
                 }
             } else {
                 let button = match msg {
@@ -358,6 +364,12 @@ fn either_side(vk: u32) -> u32 {
     }
 }
 
+/// A key the player pressed that may close or change the page under the price labels: any but Ctrl,
+/// Alt, Shift and Windows, the repeats of a shortcut key still held, and the screen read's own key.
+fn touches_page(vk: u32, held_shortcut: bool, screen_read: bool) -> bool {
+    !matches!(either_side(vk), 0x10..=0x12 | 0x5B | 0x5C) && !held_shortcut && !screen_read
+}
+
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
         // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
@@ -365,20 +377,24 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
             let slot = &SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize];
             if let Some(app) = HOOK_APP.get() {
-                let matched = active_bindings(app).iter().any(|(binding, _)| {
-                    binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding)
-                        && to_shortcut(binding).is_some_and(|shortcut| {
-                            app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut)
-                        })
-                });
-                // A key LazyPoe2 keeps for itself never reaches the game: the page under
-                // the price labels is still the same one. The player's own key does reach
-                // it (the modifiers alone don't): the labels go.
-                let ours = active_bindings(app).iter().any(|(binding, _)| {
-                    binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding)
-                });
-                if !ours && !matches!(either_side(info.vkCode), 0x10..=0x12) && is_game_focused() {
+                let pressed: Vec<_> = active_bindings(app)
+                    .into_iter()
+                    .filter(|(binding, _)| binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding))
+                    .map(|(binding, action)| (to_shortcut(&binding), action))
+                    .collect();
+                if touches_page(info.vkCode, slot.load(Ordering::SeqCst), pressed.iter().any(|(_, action)| *action == Action::ScreenRead)) {
                     crate::labels::note_input();
+                }
+                let matched = pressed.iter().any(|(shortcut, _)| {
+                    shortcut.is_some_and(|shortcut| app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut))
+                });
+                // A key the plugin can't register: acts from here and is kept from the game, as a mouse button.
+                let hooked = pressed.iter().find(|(shortcut, _)| shortcut.is_none()).map(|(_, action)| *action);
+                if let Some(action) = hooked.filter(|_| !matched && arm_press(slot, true)) {
+                    debug::line(format!("[keys] key {:#x} -> {action:?} (kept from other apps)", info.vkCode));
+                    let app = app.clone();
+                    std::thread::spawn(move || run_action(&app, action));
+                    return LRESULT(1);
                 }
                 // The first down still reaches RegisterHotKey. Only subsequent physical
                 // downs are swallowed, independently of modifier release and copy timing.
@@ -658,6 +674,30 @@ mod sequence_tests {
                 assert!(!matches_modifiers(&binding, ctrl, !alt, shift));
             }
         }
+    }
+    #[test]
+    fn only_the_players_other_keys_touch_the_page() {
+        // Escape, Tab, I, F5, a digit, Caps Lock.
+        for vk in [0x1B, 0x09, 0x49, 0x74, 0x31, 0x14] {
+            assert!(touches_page(vk, false, false));
+        }
+        // Ctrl, Alt and Shift (either side), Windows.
+        for vk in (0x10..=0x12).chain(0xA0..=0xA5).chain([0x5B, 0x5C]) {
+            assert!(!touches_page(vk, false, false));
+        }
+        assert!(!touches_page(0x42, false, true)); // the screen read's own press…
+        assert!(!touches_page(0x42, true, false)); // …and its repeats, Alt released first
+    }
+    /// The key reserved is the key typed (`vk`), which the hook and the held-key checks compare.
+    #[test]
+    fn the_reserved_key_is_the_one_typed() {
+        use tauri_plugin_global_shortcut::Code;
+        let binding = |code: &str, vk| Binding { code: code.into(), vk, modifiers: vec!["Alt".into()], label: String::new() };
+        assert_eq!(to_shortcut(&binding("KeyA", 0x41)).unwrap().key, Code::KeyA);
+        assert_eq!(to_shortcut(&binding("Semicolon", 0xBA)).unwrap().key, Code::Semicolon);
+        // Unknown to the plugin: left to the keyboard hook.
+        assert!(to_shortcut(&binding("Oem8", 0xDF)).is_none());
+        assert!(to_shortcut(&binding("IntlBackslash", 0xE2)).is_none());
     }
     #[test]
     fn delayed_worker_cannot_rearm_a_released_key() {

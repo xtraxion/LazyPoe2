@@ -31,6 +31,8 @@ const LINES = {
   ),
 };
 
+export const PHYSICAL_LINE = LINES.physical;
+
 const ELEMENT_LINES: Record<Element, RegExp> = {
   fire: /^(?:Fire Damage|Daño de fuego|Feuerschaden|D[ée]g[âa]ts de feu) ?:/i,
   cold: /^(?:Cold Damage|Daño de frío|K[äa]lteschaden|D[ée]g[âa]ts de froid) ?:/i,

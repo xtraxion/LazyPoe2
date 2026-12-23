@@ -3,6 +3,8 @@ import { ES } from "./i18n-es";
 import frenchSource from "./i18n.ts?raw";
 import { dictionaryKeys } from "./i18n-keys";
 import { PENDING_TRANSLATION } from "./i18n-pending";
+import { CRAFT_FAMILIES } from "./item/craft-catalogue";
+import { TRADE_DATA } from "./item/advanced-trade";
 
 const FR = new Set(dictionaryKeys(frenchSource, "FR"));
 const PENDING = new Set(PENDING_TRANSLATION);
@@ -30,6 +32,37 @@ it("every text written in a t() of the interface has a French and a Spanish vers
     }
   }
   expect(texts.length).toBeGreaterThan(400);
+  expect(missing(texts)).toEqual([]);
+});
+
+// Advanced Crafting: reasons, questions and families reach t() through data, marked by say() or listed.
+it("every text of Advanced Crafting is listed", () => {
+  const files = import.meta.glob(["./item/craft-catalogue.ts", "./item/craft-simulation.ts", "./item/craft-method.ts", "./item/craft-method-goal.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = CRAFT_FAMILIES.map((f) => f.name);
+  for (const source of Object.values(files)) for (const m of source.matchAll(/(?<![\w.$])say\(\s*(["'])((?:\\.|(?!\1).)+)\1/g)) texts.push(unescape(m[2]!));
+  expect(texts.length).toBeGreaterThan(80);
+  expect(missing(texts)).toEqual([]);
+});
+
+// Advanced Trading: the trade site's own labels and the texts marked by say().
+it("every text of Advanced Trading is listed", () => {
+  const files = import.meta.glob(["./item/advanced-trade.ts", "./components/AdvancedTrading.vue"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = [...TRADE_DATA.statGroups, ...TRADE_DATA.items, ...TRADE_DATA.exchange].map((g) => g.label);
+  for (const g of TRADE_DATA.filters) {
+    if (g.title) texts.push(g.title);
+    for (const f of g.filters) for (const text of [f.text, f.tip, f.input?.placeholder, ...(f.option?.options.map((o) => o.text) ?? [])]) if (text) texts.push(text);
+  }
+  for (const source of Object.values(files)) for (const m of source.matchAll(/(?:(?<![\w.$])say\(\s*|label: )(["'])((?:\\.|(?!\1).)+)\1/g)) texts.push(unescape(m[2]!));
+  expect(texts.length).toBeGreaterThan(200);
+  expect(missing(texts)).toEqual([]);
+});
+
+it("every text of the saved crafts and trades is listed", () => {
+  const files = import.meta.glob(["./item/saved-work.ts", "./components/SavedList.vue", "../src-tauri/src/saved.rs"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = [];
+  // Marked by say(); in Rust, the errors shown: whole sentences.
+  for (const source of Object.values(files)) for (const m of source.matchAll(/(?:(?<![\w.$])say\(\s*"((?:\\.|[^"\\])+)"|"([A-Z][^"]+\.)"\.into\(\))/g)) texts.push(unescape(m[1] ?? m[2]!));
+  expect(texts.length).toBeGreaterThan(15);
   expect(missing(texts)).toEqual([]);
 });
 

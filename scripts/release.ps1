@@ -41,7 +41,7 @@ $dir = 'src-tauri\target\release\bundle\nsis'
 $setup = Get-ChildItem $dir -Filter "*_${version}_*-setup.exe" | Select-Object -First 1
 # [string]: Get-Content adds hidden properties (PSPath…) that ConvertTo-Json would write out.
 $sig = [string](Get-Content "$($setup.FullName).sig" -Raw)
-$url = "https://github.com/andyanthoine/LazyPoe2/releases/download/v$version/$($setup.Name)"
+$url = "https://github.com/xtraxion/LazyPoe2/releases/download/v$version/$($setup.Name)"
 $notes = [string](Get-Content 'RELEASE-NOTES.md' -Raw -Encoding UTF8)
 $json = @{
     version = $version

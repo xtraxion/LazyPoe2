@@ -1,3 +1,14 @@
+# German rewards, and the upstream releases 0.3.31 to 0.3.39
+
+## LazyPoe2 DE 0.7.0 — English
+
+- 🇩🇪 **German reward prices**: Options → Experimental → Screen recognition language → Deutsch, then the screen-read shortcut reads the reward list and draws the trade site's prices beside each line, with the quantity. The German names are matched against the English price names of the data, so nothing is guessed.
+- ⌨️ **Read on demand only**: the screen is captured only when you press the shortcut. The labels disappear as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Nothing is captured in the background.
+- ⬆️ **Upstream update**: LazyPoe2 0.3.31 to 0.3.39 — Advanced Crafting and Advanced Trading with saved crafts and trades, amulet instilling, the new Stained glass look, Wealth in 4K and ultrawide, and many fixes.
+- 📦 The portable edition stays as it is: a ZIP without an installer, with its data in the folder beside the executable.
+
+Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
+
 ## LazyPoe2 DE 0.6.0 — English
 
 - 📦 **Portable edition**: `LazyPoe2.DE_0.6.0_x64-portable.zip` next to the installer. Extract it, keep `portable.txt` beside the executable, and the app keeps its settings, logs and trade login in the `data` folder beside it. The whole folder can be moved or copied.
@@ -14,23 +25,14 @@ Windows Defender may flag unsigned installers. No blanket false-positive guarant
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-## LazyPoe2 0.3.30 — English
+## LazyPoe2 0.3.39 — Español
 
-- Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.
-- Amethyst and gold is the default theme; Minimal remains available. Windows remember the selected theme from startup, and item title colors extend across the artwork.
-- Optional quit with Path of Exile 2, disabled by default, with a 10-second delay after the game closes.
-- Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.
-
-Existing contributor credits preserved: Niou7, Far0n, shoko131, NigelvanDuijvendijk, thereallordgru, mschoenbein.
-
-Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
-
-## LazyPoe2 0.3.30 — 🇫🇷 Français
-
-- Notes à l’écran : titres, texte, listes et tâches, styles personnalisés, déplacement et redimensionnement lorsque le menu principal a le focus ; les notes verrouillées laissent passer les clics. Double-cliquez sur une note déverrouillée pour la modifier dans le Bloc-notes.
-- Améthyste et or devient le thème par défaut ; Minimal reste disponible. Les fenêtres reprennent le thème choisi dès le démarrage et les couleurs des titres couvrent toute la texture.
-- Fermeture facultative avec Path of Exile 2, désactivée par défaut, avec un délai de 10 secondes après la fermeture du jeu.
-- Les tiers des modificateurs du Puits des âmes restent disponibles lorsque le dernier objet vérifié était un présage ou une devise. Les nouveaux textes sont traduits en français et en espagnol.
+- Nuevo estilo, Vidriera, para todas las ventanas. Lo que marca se ilumina y el resto queda más discreto sobre el juego.
+- Las funciones y los atajos no cambian.
+- Los colores que eligió se conservan. Un color demasiado oscuro para leerse se muestra más claro, sin cambiar su ajuste.
+- Si aún tenía el tema predeterminado anterior, pasa una sola vez a Vidriera. Amatista y oro, y Minimal, siguen disponibles en Opciones → Idioma y ventana.
+- Más fácil de leer: los tiers, las casillas y los estados nunca dependen solo del color, y el elemento alcanzado con el teclado aparece enmarcado.
+- Nueva fuente pensada para leer con facilidad, Atkinson Hyperlegible Next. Viene con la aplicación, no se descarga nada.
 
 ## LazyPoe2 0.3.30 — Español
 

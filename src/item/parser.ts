@@ -29,7 +29,7 @@ export interface Defences {
 }
 
 /** Defence lines of the properties section, in the game's language. */
-const DEFENCE_LINES: [keyof Defences, RegExp][] = [
+export const DEFENCE_LINES: [keyof Defences, RegExp][] = [
   ["armour", /^(?:Armour|Armadura|Armure|Rüstung) ?: (\d+)/],
   ["evasion", /^(?:Evasion Rating|Índice de evasión|Score d['’][ée]vasion|[ÉE]vasion|Ausweichwert) ?: (\d+)/],
   ["energyShield", /^(?:Energy Shield|Escudo de energía|Bouclier d['’][ée]nergie|Energieschild) ?: (\d+)/],
@@ -85,6 +85,23 @@ export interface ParsedItem {
   /** Stackable items (currency, essences…): how many are in the stack. */
   stackSize?: number;
 }
+
+/** "Grants Skill: Level 17 X", as the game and the official trade site write it; in Spanish the level comes last. */
+const SKILL_LINE = /^(?:Grants Skill|Conf[èe]re la comp[ée]tence|Octroie l['’]Aptitude|Otorga la habilidad|Gewährt Fertigkeit)\s*:\s*(.+)$/i;
+const SKILL_LEVEL = /^(?:Level|Niveau|Nivel|Stufe)\s+(\d+)\s+(.+)$/i;
+const SKILL_LEVEL_LAST = /^(.+?) de nivel (\d+)(\s*\([^)]*\))?$/i;
+/** The skill a line grants and its level; `level` undefined when the line has none. */
+export function grantedSkill(line: string): { name: string; level?: number } | undefined {
+  const said = SKILL_LINE.exec(line)?.[1];
+  if (!said) return undefined;
+  const first = SKILL_LEVEL.exec(said);
+  if (first) return { name: first[2]!, level: Number(first[1]) };
+  const last = SKILL_LEVEL_LAST.exec(said);
+  // "(augmented)" stays with the name, as when the level comes first.
+  return last ? { name: last[1]! + (last[3] ?? ""), level: Number(last[2]) } : { name: said };
+}
+/** The same line at another level, in its own language. */
+export const withSkillLevel = (line: string, level: number) => line.replace(/((?:Level|Niveau|Nivel|Stufe)\s+)\d+/i, `$1${level}`);
 
 export const SECTION_SEPARATOR = "--------";
 
@@ -275,11 +292,11 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
       /^(?:Requires|Requirements|Requiere|N[ée]cessite|Requiert|Pr[ée]requis|Erfordert|Anforderungen)\s*:?\s*(?:Level|Niveau|Nivel|Stufe)\s*:?\s*(\d+)/i.exec(line) ??
       (/^(?:Requirements|Pr[ée]requis|N[ée]cessite|Anforderungen)/i.test(section[0]) ? /^(?:Level|Niveau|Nivel|Stufe)\s*:?\s*(\d+)/i.exec(line) : null);
     if (required) item.requiredLevel = Number(required[1]);
-    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile|Stapelgröße)\s*:?\s*([\d\s., ]+)\//.exec(line);
+    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile|Taille de l['’]ensemble|Tamaño de la pila|Stapelgröße)\s*:?\s*([\d\s.,\u00a0]+)\//.exec(line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
-    const catalyst = /^(?:Quality|Qualit[ée])\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
+    const catalyst = /^(?:Quality|Qualit[ée]|Calidad)\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
     if (catalyst) { item.qualityType = catalyst[1]; item.quality = Number(catalyst[2]); }
     const sockets = /^(?:Sockets|Engarces|Ch[âa]sses|Fassungen)\s*:\s*(.*?)\s*$/.exec(line);
     if (sockets && /^(?:S\s*)*$/.test(sockets[1])) item.augmentSockets = (sockets[1].match(/S/g) ?? []).length;
@@ -311,11 +328,11 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   }
 
   // Sections without modifier headers: granted skills, runes, enchants, or plain (simple copy) mods.
-  const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence|Confiere la habilidad|Gewährt Fertigkeit)\s*:/.test(l));
+  const skills = section.filter((l) => grantedSkill(l));
   if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
   for(const line of skills){
-    const skill=/^(?:Grants Skill|Confère la compétence|Confiere la habilidad|Gewährt Fertigkeit)\s*:\s*(?:Level|Niveau|Nivel|Stufe)\s+(\d+)\s+(.+)$/.exec(line);
-    if(skill) (item.grantedSkillLevels??=[]).push({name:skill[2],level:Number(skill[1])});
+    const skill=grantedSkill(line);
+    if(skill?.level!==undefined) (item.grantedSkillLevels??=[]).push({name:skill.name,level:skill.level});
   }
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));
@@ -367,7 +384,14 @@ export interface AffixSlots {
 /** True for a Desecrated modifier, revealed or not. */
 export const isDesecrated = (mod: ParsedMod) =>
   !!mod.qualifier?.includes("Desecrated") ||
-  mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél|Verhüllt|Entweiht/i.test(l));
+  mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél|sin revelar|Verhüllt|Entweiht/i.test(l));
+/** True for a Desecrated modifier the Well of Souls hasn't revealed yet. */
+export const isUnrevealed = (mod: ParsedMod) =>
+  isDesecrated(mod) && mod.lines.some((l) => /Unrevealed|non révél|sin revelar|Verhüllt|^Desecrated (?:Prefix|Suffix)$|^Entweiht\w*\s+(Präfix|Suffix)/i.test(l));
+/** The side of a hidden modifier; its text says it when the copy doesn't. */
+export const hiddenSide = (mod: ParsedMod): "prefix" | "suffix" =>
+  mod.kind === "prefix" || mod.kind === "suffix" ? mod.kind : mod.lines.some((l) => /pr[ée]fixe?|prefijo|pr[äa]fix/i.test(l)) ? "prefix" : "suffix";
+export const isFractured = (mod: ParsedMod) => !!mod.qualifier?.includes("Fractured");
 
 /**
  * Flasks, charms and relics are Normal or Magic only. Tablets too: only an Atlas passive
@@ -377,23 +401,55 @@ export function canBeRare(item: ParsedItem): boolean {
   return !/\b(Flasks?|Charms?|Tablets?|Relics?)$/.test(item.itemClass);
 }
 
-/** Maximum number of prefixes/suffixes for an item, per crafting rules. */
-export function maxAffixes(item: ParsedItem): number {
+/** "+1 Prefix Modifier allowed", "-1 Suffix Modifier allowed", in the game's three languages. */
+const LIMIT_LINES = [
+  /^([+-]?\d+)(?:\([^)]*\))? (prefix|suffix) modifiers? allowed\b/i,
+  /^([+-]?\d+)(?:\([^)]*\))? modificateurs? (préfixe|suffixe) autorisés?(?![\p{L}])/iu,
+  /^([+-]?\d+)(?:\([^)]*\))? modificador(?:es)? de (prefijo|sufijo) permitidos?(?![\p{L}])/iu,
+];
+/** How many more (or fewer) modifiers of a side these lines allow. */
+function limitChange(lines: string[], side: "prefix" | "suffix"): number {
+  let n = 0;
+  for (const line of lines)
+    for (const re of LIMIT_LINES) {
+      const m = re.exec(line);
+      if (m && /^pr/i.test(m[2]) === (side === "prefix")) n += Number(m[1]);
+    }
+  return n;
+}
+/** Astrid's Creativity, in the trade site's own texts; a rune a simulated step socketed starts with its target ("All Equipment: "). */
+const CRAFTED_LINES = [
+  /^(?:All Equipment: )?Can have (\d+)(?:\([^)]*\))? additional Crafted Modifiers?$/i,
+  /^Peut avoir (\d+)(?:\([^)]*\))? Modificateurs? d['’]artisanat supplémentaires?$/i,
+  /^Puede tener (\d+)(?:\([^)]*\))? modificador(?:es)? de fabricación adicional(?:es)?$/i,
+];
+/** Crafted modifiers the item can have: one (GGG, 0.5.0), and what its own lines add. */
+export const craftedLimit = (item: ParsedItem) =>
+  [...item.mods.flatMap((m) => m.lines), ...item.runes, ...item.enchants].reduce((n, line) => n + Number(CRAFTED_LINES.map((re) => re.exec(line)?.[1]).find(Boolean) ?? 0), 1);
+export const craftedCount = (item: ParsedItem) => item.mods.filter((m) => m.qualifier?.includes("Crafted")).length;
+
+/** A modifier that changes how many prefixes or suffixes the item can have. */
+export const changesLimits = (mod: ParsedMod) => (["prefix", "suffix"] as const).some((side) => limitChange(mod.lines, side) !== 0);
+
+/**
+ * Maximum number of prefixes or suffixes for an item, per crafting rules; a Rare item's own
+ * modifiers can change it, each side on its own. On a Magic item, what they do isn't known.
+ */
+export function maxAffixes(item: ParsedItem, side: "prefix" | "suffix"): number {
   switch (item.rarity) {
     case "Magic":
       return 1;
     case "Rare":
-      return item.itemClass.endsWith("Jewel") || item.itemClass === "Jewels" ? 2 : 3;
+      return Math.max(0, (item.itemClass.endsWith("Jewel") || item.itemClass === "Jewels" ? 2 : 3) + limitChange(item.mods.flatMap((m) => m.lines), side));
     default:
       return 0;
   }
 }
 
 export function affixSlots(item: ParsedItem): AffixSlots {
-  const max = maxAffixes(item);
   const count = (kind: ModKind) => item.mods.filter((m) => m.kind === kind).length;
   return {
-    prefixes: { used: count("prefix"), max },
-    suffixes: { used: count("suffix"), max },
+    prefixes: { used: count("prefix"), max: maxAffixes(item, "prefix") },
+    suffixes: { used: count("suffix"), max: maxAffixes(item, "suffix") },
   };
 }
