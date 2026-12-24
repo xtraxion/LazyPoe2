@@ -31,7 +31,7 @@ describe("unseenNotes", () => {
       return false;
     };
     for (const [i, n] of RELEASE_NOTES.entries()) if (i) expect(newer(RELEASE_NOTES[i - 1], n)).toBe(true);
-    expect(RELEASE_NOTES[0].version).toBe("0.7.0");
+    expect(RELEASE_NOTES[0].version).toBe("0.7.1");
   });
   it("0.3.39 has one title, in English in every language, here and on the release page", () => {
     const title = "NOW I HAVE A NEW SKIN HO-HO-HO";

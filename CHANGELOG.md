@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.1
+
+- Upstream update: the release 0.3.41, with the data of patch 1.0.1 (new bases, essences and currency, eight more Runeforging upgrades, the official trade lists and instilling recipes, old rolls with the new ranges).
+- The Currency tab of the stash is read by the screen read and priced: a price in each stack's cell and the total above it.
+- The data source is read in a form every language can use, so the French and Spanish names of the new items come from the game files too.
+- The German client keeps its own texts: the German names, modifiers, resistances and allocated passives are read as before.
+
+## 0.7.0
+
+- Upstream update: the releases 0.3.31 to 0.3.40 (advanced crafting and trading with saved crafts and trades, amulet instilling, the Stained glass look, the Slate and gold theme, Wealth in 4K and ultrawide).
+- German reward prices: the screen read is set to German under Options → Experimental, then the shortcut reads the reward list and writes the trade site's prices beside each line, with the quantity. The German names are matched against the price names of the data, so nothing is guessed.
+- The screen is read only when the shortcut is pressed: the prices go when a key is pressed, on a click or a scroll, when the game is left, and after 10 seconds at most. Nothing is captured in the background.
+
 ## 0.6.0
 
 - Portable edition: `LazyPoe2.DE_0.6.0_x64-portable.zip` next to the installer. Extract the ZIP, keep `portable.txt` beside the executable: the app then keeps its settings, logs, crash report and webview data in the `data` folder beside it, and the whole folder can be moved or copied.
@@ -27,6 +40,16 @@
 - Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.
 
 Existing contributor credits preserved: Niou7, Far0n, shoko131, NigelvanDuijvendijk, thereallordgru, mschoenbein.
+
+## 0.3.41
+
+**Ready for patch 1.0.1**
+
+- Patch 1.0.1 data: new values and chances on rings and amulets, new bases, essences and Runeforging recipes, reforging modifiers, instilling recipes, and new items in price searches.
+- An item found before the patch keeps its tier. A chance marked “≈” is approximate: GGG only gives rounded figures. What has no known rule yet is said so.
+- Wealth reads the game's Currency tab again: the patch had changed its look.
+- New: the screen read (Alt + B by default) on the Currency tab shows the price of each stack in its cell, and the total. The free slots at the bottom aren't read.
+- This reading was checked in the game at 1440p only. At other sizes (1080p, 4K…), it hasn't been checked yet on real captures of the new tab: compare the counts with the game.
 
 ## 0.3.40
 

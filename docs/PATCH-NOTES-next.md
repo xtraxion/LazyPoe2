@@ -1,3 +1,23 @@
+# 0.3.41: Path of Exile 2 patch 1.0.1
+
+- Rings and amulets: the new values of increased Fire, Cold, Lightning, Chaos and Spell Damage. An item found before the patch keeps its tier, and a Divine Orb is simulated with the new values, as GGG's notes state.
+- Rings and amulets: chances follow what GGG announced (elemental and Chaos Damage on rings, Life Regeneration). They are marked "≈": GGG gives rounded figures. Cast Speed has no known weight, before or after the patch: "?".
+- New bases: Enriched Crimson Amulet and Enriched Bloodstone Amulet.
+- Crafting: Essence of the Sanguar and Bloodbound Essence with their guaranteed suffix, and the Bat Idol with its effects.
+- Reforging: the new modifiers of the Bloodvial of Eldra for shields, bucklers and foci, and the two of sceptres. The renamed Forgemarks are found on the exchange again.
+- Sceptres: the two Puppet Master suffixes.
+- Runeforging: Redbeak, Bluetongue, Greentusk, Edge of Confluence, Winter's Bite, Seske's Spoon, Viper's Pledge, Ancestral Arbalest, Caged Mammoth, Duskblight, Nightwalker, Aegis Aurora, The Wanderer, Sorrowshroud, Abyssus, The Hallowed Monarch, Dreamer's Benediction, The Leviathan, The Fallen Formation and The Honoured Dead. Zerphi's Serape gives a Runemastered Reckoner Jacket. Pragmatism gives its new level 65 base, and Exquisite Vest 340 Evasion without Energy Shield.
+- Prospero's Coins: the new values. A coin found before keeps its own.
+- Instilling: the recipes of patch 1.0.1, from GGG's own passive tree. Infinite Incantation and Harmony of Elements are added, Prospero's Pact has its new recipe and Explosives Expert its old one. Around twenty passive texts are updated.
+- Prices and search: the new items the official trade site lists, among them Mark of Silas, Toxic Residue, Scattered Fragments, Goldshaper, Gatecrasher and Zalatl's Ire. French and Spanish names where the game has them.
+- Crafting: what the exchange names before the game data describes it is listed as having no verified rule yet. It is no longer left out, or said not to be used on an item.
+- Texts of a few runes and Alloys no longer have two words stuck together.
+- Trade: prices with long decimals are rounded on screen only. The price sent and compared stays exact.
+- Screen read (Alt + B): new on the game's Currency tab. The price of each stack shows in its cell and the total above, for the tab's own slots. "?" is an amount that can't be read for certain, "–" a currency without a price; neither is in the total. The free slots at the bottom aren't read.
+- Wealth: the Currency tab is recognised again, patch 1.0.1 had changed its look. Checked on a real capture of the new tab, 1440 px high; at 1080, a notice asks to compare the counts with the game, as at the other sizes.
+- Wealth: more amounts are read over bright item art, at every size. At 1080 and 1440, each amount is checked by a second method: one that loses a digit is no longer kept.
+- Data built from an older game version no longer replaces newer data, even when it was built later.
+
 # 0.3.40
 
 - New theme, Slate and gold, for players who find Stained glass too colourful: dark slate with thin gold lines.

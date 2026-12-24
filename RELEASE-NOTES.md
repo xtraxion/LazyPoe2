@@ -1,4 +1,13 @@
-# German rewards, and the upstream releases 0.3.31 to 0.3.40
+# Ready for patch 1.0.1, and the Currency tab is priced
+
+## LazyPoe2 DE 0.7.1 — English
+
+- ⬆️ **Upstream update**: LazyPoe2 0.3.41, with the data of patch 1.0.1 (new bases, essences and currency, eight more Runeforging upgrades, the official trade lists and instilling recipes, old rolls with the new ranges).
+- 💱 **The Currency tab is priced**: the screen read reads the stash's Currency tab and writes a price in each stack's cell, with the total above it.
+- 🌍 **The data source in every language**: the new names come from the game's own files, so the French and Spanish clients know the new items too.
+- 🇩🇪 **German client**: the German names, modifiers, resistances and allocated passives are read as before; the German names of the items the patch adds come with the next data build.
+
+Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
 ## LazyPoe2 DE 0.7.0 — English
 
@@ -24,6 +33,16 @@ Windows Defender may flag unsigned installers. No blanket false-positive guarant
 - 🔗 The links of the app (repository, releases, mod data) point to the fork this build comes from.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
+
+## LazyPoe2 0.3.41 — Español
+
+**Listo para el parche 1.0.1**
+
+- Datos del parche 1.0.1: nuevos valores y probabilidades en anillos y amuletos, nuevas bases, esencias y recetas de Runeforging, modificadores de reforja, recetas de instilación y nuevos objetos en las búsquedas de precios.
+- Un objeto encontrado antes del parche conserva su grado. Una probabilidad marcada con «≈» es aproximada: GGG solo da cifras redondeadas. Se indica lo que aún no tiene reglas conocidas.
+- Riqueza vuelve a leer la pestaña de objetos monetarios del juego: el parche había cambiado su aspecto.
+- Nuevo: la lectura de pantalla (Alt + B por defecto) en la pestaña de objetos monetarios muestra el precio de cada pila en su casilla, y el total. Los huecos libres de abajo no se leen.
+- Esta lectura solo se ha comprobado en el juego a 1440p. En otros tamaños (1080p, 4K…), aún no se ha comprobado con capturas reales de la nueva pestaña: compare las cantidades con el juego.
 
 ## LazyPoe2 0.3.40 — Español
 

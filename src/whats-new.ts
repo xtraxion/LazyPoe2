@@ -22,7 +22,42 @@ export interface ReleaseNotes {
 const sameEverywhere = (text: string): Text => ({ en: text, fr: text, es: text });
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
-  {
+{
+  version: "0.7.1",
+  kind: "features",
+  title: {
+    en: "Ready for patch 1.0.1, and the Currency tab is priced",
+    fr: "Prêt pour le patch 1.0.1, et l’onglet des devises est évalué",
+    es: "Listo para el parche 1.0.1, y la pestaña de objetos monetarios tiene precio"
+  },
+  sections: [
+    {
+      items: [
+        {
+          en: "Upstream 0.3.41 with the data of patch 1.0.1: new bases, essences and currency, eight more Runeforging upgrades, the official trade lists and instilling recipes, old rolls with the new ranges.",
+          fr: "Amont 0.3.41 avec les données du patch 1.0.1 : nouvelles bases, essences et devises, huit améliorations de Runeforging de plus, les listes officielles du commerce et les recettes d’instillation, les anciennes valeurs avec les nouvelles plages.",
+          es: "Upstream 0.3.41 con los datos del parche 1.0.1: nuevas bases, esencias y objetos monetarios, ocho mejoras más de Runeforging, las listas oficiales de comercio y las recetas de instilación, las tiradas antiguas con los nuevos rangos."
+        },
+        {
+          en: "New: the screen read (Alt + B by default) on the Currency tab shows the price of each stack in its cell, and the total above it.",
+          fr: "Nouveau : la lecture d’écran (Alt + B par défaut) sur l’onglet des devises affiche le prix de chaque pile dans sa case, et le total au-dessus.",
+          es: "Nuevo: la lectura de pantalla (Alt + B por defecto) en la pestaña de objetos monetarios muestra el precio de cada pila en su casilla, y el total encima."
+        },
+        {
+          en: "The German client stays supported: German item names, modifiers, resistances, allocated passives and the Well of Souls are read as before.",
+          fr: "Le client allemand reste pris en charge : noms d’objets, modificateurs, résistances, passifs alloués et l’Âme des Ames sont lus comme avant.",
+          es: "El cliente alemán sigue siendo compatible: los nombres de objetos, modificadores, resistencias, pasivas asignadas y el Pozo de las Almas se leen como antes."
+        },
+        {
+          en: "The German names of the items the patch adds come with the next data build: the German export of the data source still lists the items of the previous patch.",
+          fr: "Les noms allemands des objets ajoutés par le patch arrivent avec la prochaine compilation des données : l’export allemand de la source de données contient encore les objets du patch précédent.",
+          es: "Los nombres alemanes de los objetos que añade el parche llegan con la siguiente compilación de datos: la exportación alemana de la fuente de datos todavía lista los objetos del parche anterior."
+        }
+      ]
+    }
+  ]
+},
+{
     version: "0.7.0",
     kind: "features",
     title: {
@@ -62,8 +97,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
       version: "0.6.0",
       kind: "features",
       title: {
@@ -88,8 +122,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         }
       ]
     },
-
-  {
+{
       "version": "0.5.0",
       "kind": "features",
       "title": {
@@ -119,8 +152,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         }
       ]
     },
-
-  {
+{
         version: "0.4.1",
         kind: "features",
         title: { en: "Upstream update, German client fixes", fr: "Mise à jour amont, correctifs pour le client allemand" },
@@ -165,8 +197,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           },
         ],
       },
-
-  {
+{
         version: "0.4.0",
         kind: "features",
         title: { en: "German game client support", fr: "Prise en charge du client allemand" },
@@ -186,8 +217,47 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           },
         ],
       },
-
-  {
+{
+  "version": "0.3.41",
+  "kind": "features",
+  "title": {
+    "en": "Ready for patch 1.0.1",
+    "fr": "Prêt pour le patch 1.0.1",
+    "es": "Listo para el parche 1.0.1"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Patch 1.0.1 data: new values and chances on rings and amulets, new bases, essences and Runeforging recipes, reforging modifiers, instilling recipes, and new items in price searches.",
+          "fr": "Données du patch 1.0.1 : nouvelles valeurs et chances sur les anneaux et amulettes, nouvelles bases, essences et recettes de Runeforging, modificateurs de reforgeage, recettes d'instillation, et nouveaux objets dans les recherches de prix.",
+          "es": "Datos del parche 1.0.1: nuevos valores y probabilidades en anillos y amuletos, nuevas bases, esencias y recetas de Runeforging, modificadores de reforja, recetas de instilación y nuevos objetos en las búsquedas de precios."
+        },
+        {
+          "en": "An item found before the patch keeps its tier. A chance marked “≈” is approximate: GGG only gives rounded figures. What has no known rule yet is said so.",
+          "fr": "Un objet trouvé avant le patch garde son tier. Une chance marquée « ≈ » est approximative : GGG ne donne que des chiffres arrondis. Ce dont les règles ne sont pas encore connues est signalé.",
+          "es": "Un objeto encontrado antes del parche conserva su grado. Una probabilidad marcada con «≈» es aproximada: GGG solo da cifras redondeadas. Se indica lo que aún no tiene reglas conocidas."
+        },
+        {
+          "en": "Wealth reads the game's Currency tab again: the patch had changed its look.",
+          "fr": "Richesse lit de nouveau l'onglet de devises du jeu : le patch avait changé son apparence.",
+          "es": "Riqueza vuelve a leer la pestaña de objetos monetarios del juego: el parche había cambiado su aspecto."
+        },
+        {
+          "en": "New: the screen read (Alt + B by default) on the Currency tab shows the price of each stack in its cell, and the total. The free slots at the bottom aren't read.",
+          "fr": "Nouveau : la lecture d'écran (Alt + B par défaut) sur l'onglet de devises affiche le prix de chaque pile dans sa case, et le total. Les emplacements libres du bas ne sont pas lus.",
+          "es": "Nuevo: la lectura de pantalla (Alt + B por defecto) en la pestaña de objetos monetarios muestra el precio de cada pila en su casilla, y el total. Los huecos libres de abajo no se leen."
+        },
+        {
+          "en": "This reading was checked in the game at 1440p only. At other sizes (1080p, 4K…), it hasn't been checked yet on real captures of the new tab: compare the counts with the game.",
+          "fr": "Cette lecture a été vérifiée en jeu en 1440p seulement. Aux autres tailles (1080p, 4K…), elle ne l'a pas encore été sur de vraies captures du nouvel onglet : comparez les quantités avec le jeu.",
+          "es": "Esta lectura solo se ha comprobado en el juego a 1440p. En otros tamaños (1080p, 4K…), aún no se ha comprobado con capturas reales de la nueva pestaña: compare las cantidades con el juego."
+        }
+      ]
+    }
+  ]
+},
+{
     "version": "0.3.40",
     "kind": "features",
     "title": {
@@ -212,8 +282,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.39",
     "kind": "features",
     "title": sameEverywhere("NOW I HAVE A NEW SKIN HO-HO-HO"),
@@ -254,8 +323,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.38",
     "kind": "features",
     "title": {
@@ -305,8 +373,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.37",
     "kind": "fixes",
     "title": {
@@ -346,8 +413,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.36",
     "kind": "features",
     "title": {
@@ -412,8 +478,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.35",
     "kind": "fixes",
     "title": {
@@ -438,8 +503,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.34",
     "kind": "features",
     "title": {
@@ -464,8 +528,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.33",
     "kind": "features",
     "title": {
@@ -520,8 +583,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.32",
     "kind": "features",
     "title": {
@@ -571,8 +633,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.31",
     "kind": "features",
     "title": {
@@ -602,8 +663,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.30",
     "kind": "features",
     "title": {
@@ -638,8 +698,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
     "version": "0.3.29",
     "kind": "features",
     "title": {
@@ -679,8 +738,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
       }
     ]
   },
-
-  {
+{
       version: "0.3.28",
       kind: "features",
       title: { en: "Crafting previews, currency filters, a steadier overlay", fr: "Aperçus d'artisanat, filtres de devises, un overlay plus stable" },
@@ -775,8 +833,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.27",
       kind: "features",
       title: { en: "Clearer comparisons, options your way", fr: "Des comparaisons plus claires, des options à votre goût" },
@@ -838,8 +895,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.26",
       kind: "fixes",
       title: { en: "Price check fix", fr: "Correction de la recherche de prix" },
@@ -854,8 +910,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.25",
       kind: "fixes",
       title: { en: "Safer profile imports and trade login", fr: "Import de profils et connexion au trade plus sûrs" },
@@ -882,8 +937,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.24",
       kind: "features",
       title: { en: "Well of Souls tiers on screen, omen costs, rarity filter", fr: "Tiers du Puits des âmes à l'écran, coût des omens, filtre de rareté" },
@@ -926,8 +980,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.23",
       kind: "fixes",
       title: { en: "Patch 1.0.0c: renamed reforging materials", fr: "Patch 1.0.0c : matériaux de reforge renommés" },
@@ -942,8 +995,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.22",
       kind: "fixes",
       title: { en: "Coins left out in the price check", fr: "Pièces exclues dans le price check" },
@@ -958,8 +1010,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.21",
       kind: "features",
       title: { en: "Weapon sets, and fixes", fr: "Sets d'armes, et corrections" },
@@ -990,8 +1041,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.20",
       kind: "features",
       title: { en: "Your total gear score, item types left out, two weapon slots", fr: "Score total, types d'objets exclus, deux emplacements d'arme" },
@@ -1022,8 +1072,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.19",
       kind: "features",
       title: { en: "Gear score, and compare with your own gear", fr: "Score d'équipement, et comparaison avec votre équipement" },
@@ -1081,8 +1130,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.18",
       kind: "features",
       title: { en: "Find the author in game", fr: "Retrouver l'auteur en jeu" },
@@ -1097,8 +1145,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.17",
       kind: "features",
       title: { en: "Prices that follow the page, a poe.ninja link", fr: "Des prix qui suivent la page, un lien poe.ninja" },
@@ -1140,8 +1187,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.16",
       kind: "features",
       title: { en: "A help page, a search in the options", fr: "Une page d'aide, une recherche dans les options" },
@@ -1186,8 +1232,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.15",
       kind: "features",
       title: { en: "A clearer help, better screen reads", fr: "Une aide plus claire, de meilleures lectures d'écran" },
@@ -1220,8 +1265,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.14",
       kind: "features",
       title: { en: "Reforging: Forgemarks and Bloodvials", fr: "Reforgeage : Forgemarks et Bloodvials" },
@@ -1250,8 +1294,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.13",
       kind: "features",
       title: { en: "Map check, item check and build profiles", fr: "Vérif. de carte, vérif. des objets et profils de build" },
@@ -1296,8 +1339,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.12",
       kind: "features",
       title: { en: "Better price checks", fr: "Des recherches de prix plus justes" },
@@ -1320,8 +1362,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.11",
       kind: "features",
       title: { en: "Read the screen (experimental)", fr: "Lire l'écran (expérimental)" },
@@ -1352,8 +1393,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.10",
       kind: "features",
       title: { en: "Clearer crafting overlay", fr: "Un overlay de craft plus clair" },
@@ -1372,8 +1412,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.9",
       kind: "features",
       title: { en: "See the listed items", fr: "Voir les objets en vente" },
@@ -1388,8 +1427,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.8",
       kind: "fixes",
       title: { en: "More accurate price check values", fr: "Des valeurs de price check plus justes" },
@@ -1412,8 +1450,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.7",
       kind: "features",
       title: { en: "Softer price check bars", fr: "Des barres de price check plus discrètes" },
@@ -1432,8 +1469,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     },
-
-  {
+{
       version: "0.3.6",
       kind: "features",
       title: { en: "Price check is here", fr: "Le price check est arrivé" },
@@ -1491,7 +1527,8 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         },
       ],
     }
-];;
+];
+;
 
 /** "0.3.6-beta.1" → [0, 3, 6]. */
 function numbers(version: string): number[] {
